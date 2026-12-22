@@ -2,6 +2,7 @@ package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
 import com.javaboard.shop.admin.ShopAuditAction;
+import com.javaboard.shop.domain.OrderEventKind;
 import com.javaboard.shop.domain.PaymentMethod;
 import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.domain.ShopAddress;
@@ -114,6 +115,7 @@ public class ShopOrders {
             addresses.findById(userId).ifPresentOrElse(saved -> saved.keep(recipient),
                     () -> addresses.save(new ShopAddress(userId, recipient)));
         }
+        support.events().byMember(order.getId(), OrderEventKind.PLACED, null);
         support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_PLACE, member, "order=" + order.getId());
         return order;
     }
@@ -127,6 +129,7 @@ public class ShopOrders {
             throw new BusinessException(HttpStatus.CONFLICT, "입금 확인 뒤에는 쇼핑몰에 문의해 주세요.");
         }
         cancelAndReturnStock(order);
+        support.events().byMember(orderId, OrderEventKind.CANCELED, null);
         support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_CANCEL, member, "order=" + orderId);
     }
 
@@ -138,6 +141,7 @@ public class ShopOrders {
             return false;
         }
         cancelAndReturnStock(order);
+        support.events().bySystem(orderId, OrderEventKind.EXPIRED, null);
         support.audit().recordSystemAction(ShopAuditAction.SHOP_ORDER_EXPIRE, String.valueOf(orderId), "reason=deposit_due");
         return true;
     }

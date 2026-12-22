@@ -5,7 +5,9 @@ import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.dto.CartLine;
 import com.javaboard.shop.dto.OrderRequest;
 import com.javaboard.shop.dto.OrderResponse;
+import com.javaboard.shop.dto.OrderTracking;
 import com.javaboard.shop.service.ShopCart;
+import com.javaboard.shop.service.ShopOrderTracking;
 import com.javaboard.shop.service.ShopOrders;
 import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
@@ -39,9 +41,11 @@ public class ShopMemberApiController {
     private final RequestKeys requestKeys;
     private final ShopSettings settings;
     private final ShopPricing pricing;
+    private final ShopOrderTracking tracking;
 
     public ShopMemberApiController(ShopCart cart, ShopOrders orders, ShopSettings settings, RequestKeys requestKeys,
-                                   ShopPricing pricing) {
+                                   ShopPricing pricing, ShopOrderTracking tracking) {
+        this.tracking = tracking;
         this.requestKeys = requestKeys;
         this.cart = cart;
         this.orders = orders;
@@ -106,6 +110,13 @@ public class ShopMemberApiController {
     @GetMapping("/orders/{id}")
     public OrderResponse order(@PathVariable Long id, Authentication authentication) {
         return one(ShopMember.id(authentication), id);
+    }
+
+    /** How the order is being sent: its steps, parcels (with the carrier's tracking page), visit and history. */
+    @GetMapping("/orders/{id}/tracking")
+    public OrderTracking tracking(@PathVariable Long id, Authentication authentication) {
+        return tracking.of(ShopMember.id(authentication), id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping("/orders/{id}/cancel")

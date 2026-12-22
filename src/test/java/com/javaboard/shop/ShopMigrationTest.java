@@ -33,6 +33,11 @@ class ShopMigrationTest {
         var versions = jdbcTemplate.queryForList(
                 "select \"version\" from \"flyway_schema_history\" where \"success\" = true and \"version\" is not null", String.class);
         assertThat(versions).contains("1", "2000");
+        // Five carriers to choose from, each with a tracking address that takes the invoice.
+        assertThat(jdbcTemplate.queryForList("select name from shop_carriers order by sort_order", String.class))
+                .containsExactly("CJ대한통운", "우체국택배", "한진택배", "롯데택배", "로젠택배");
+        assertThat(jdbcTemplate.queryForList("select tracking_url from shop_carriers", String.class))
+                .allSatisfy(url -> assertThat(url).startsWith("https://").contains("{송장}"));
     }
 
     /** javaboard keeps adding migrations numbered below 2000; a site that already ran the shop's must still take them. */

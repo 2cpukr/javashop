@@ -3,6 +3,7 @@ package com.javaboard.shop.controller.admin;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.service.ShopSettingsAdmin;
+import com.javaboard.shop.service.ShopCarriers;
 import com.javaboard.shop.service.ShopShippingRegions;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
@@ -19,16 +20,19 @@ public class ShopSettingsAdminPage {
 
     private final ShopSettingsAdmin settings;
     private final ShopShippingRegions regions;
+    private final ShopCarriers carriers;
 
-    public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions) {
+    public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions, ShopCarriers carriers) {
         this.settings = settings;
         this.regions = regions;
+        this.carriers = carriers;
     }
 
     @GetMapping(value = "/admin/" + ShopAdminMenus.SETTINGS, produces = MediaType.TEXT_HTML_VALUE)
     public String settings(Model model) {
         model.addAttribute("settings", settings.current());
         model.addAttribute("regions", regions.list());
+        model.addAttribute("carriers", carriers.list());
         return "admin/shop/settings";
     }
 }

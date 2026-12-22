@@ -65,17 +65,10 @@ public class ShopCategoryAdmin {
 
     /** Swaps the category with the one above ({@code up}) or below it, and numbers them all again from 1. */
     public void move(Long id, boolean up) {
-        var all = new ArrayList<>(categories.findAllByOrderBySortOrderAscIdAsc());
-        var at = indexOf(all, id);
-        var other = up ? at - 1 : at + 1;
-        if (other < 0 || other >= all.size()) {
-            return;
+        find(id);
+        if (Reorder.move(categories.findAllByOrderBySortOrderAscIdAsc(), id, up, ShopCategory::getId, ShopCategory::placeAt)) {
+            audit.recordAdminAction(ShopAuditAction.SHOP_CATEGORY_PLACE, String.valueOf(id), up ? "up" : "down");
         }
-        all.add(other, all.remove(at));
-        for (int i = 0; i < all.size(); i++) {
-            all.get(i).placeAt(i + 1);
-        }
-        audit.recordAdminAction(ShopAuditAction.SHOP_CATEGORY_PLACE, String.valueOf(id), up ? "up" : "down");
     }
 
     /** Deletes a category that has no products (hidden ones count). */
@@ -86,15 +79,6 @@ public class ShopCategoryAdmin {
         }
         categories.delete(category);
         audit.recordAdminAction(ShopAuditAction.SHOP_CATEGORY_DELETE, String.valueOf(id));
-    }
-
-    private static int indexOf(List<ShopCategory> all, Long id) {
-        for (int i = 0; i < all.size(); i++) {
-            if (all.get(i).getId().equals(id)) {
-                return i;
-            }
-        }
-        throw notFound();
     }
 
     private ShopCategory find(Long id) {

@@ -108,6 +108,17 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
 .shop-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .shop-tabs a{border-radius:16px;padding:6px 12px;color:#374151;font-size:14px;white-space:nowrap}
 .shop-tabs a[aria-current]{background:#2e66d0;color:#fff}
+.shop-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;list-style:none;padding:0;margin:0}
+.shop-steps li{text-align:center;padding:10px 4px;border-radius:6px;background:#f3f4f6;color:#6b7280;font-size:14px}
+.shop-steps li.done{background:#dbeafe;color:#1d4ed8}
+.shop-steps li.now{background:#2563eb;color:#fff;font-weight:700}
+.shop-track{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #f1f5f9}
+.shop-track>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.shop-track-end{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right;flex:none}
+.shop-btn.small{padding:5px 12px;font-size:13px}
+.shop-history{list-style:none;padding:0;margin:0}
+.shop-history li{display:flex;gap:16px;padding:5px 0}
+.shop-history li span:first-child{flex:none;font-variant-numeric:tabular-nums}
 .shop-box{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin-bottom:14px}
 .shop-box h2{font-size:15px;margin-bottom:12px}
 .shop-box p{margin:6px 0}
@@ -131,4 +142,7 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
   .shop-option{flex-wrap:wrap}
   .shop-option span+span{text-align:left}
   .shop-coupon-off{width:104px}
+  .shop-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .shop-steps li{font-size:12px;padding:8px 2px}
+  .shop-history li{flex-direction:column;gap:0}
 }

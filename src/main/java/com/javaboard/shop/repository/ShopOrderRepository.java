@@ -26,15 +26,44 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     @Query("select o.id from ShopOrder o where o.status = :status and o.depositDueAt < :now order by o.id")
     List<Long> findDueIds(OrderStatus status, Instant now);
 
-    /** Orders for the shop's administrators, newest first: of one status ({@code null} = all), of one depositor name ({@code null} = any). */
+    /**
+     * Orders for the shop's administrators, newest first, by the list's filters ({@code null} or {@code false}: any);
+     * {@code invoice} and {@code product} are LIKE patterns, {@code partial} keeps orders sent in part (일부 발송).
+     */
     @Query(value = """
             select o from ShopOrder o
-            where (:status is null or o.status = :status) and (:depositor is null or o.depositorName = :depositor)
+            where (:status is null or o.status = :status)
+              and (:from is null or o.createdAt >= :from) and (:until is null or o.createdAt < :until)
+              and (:depositor is null or o.depositorName = :depositor)
+              and (:recipient is null or o.recipientName = :recipient)
+              and (:invoice is null or exists (select s.id from ShopShipment s where s.orderId = o.id and s.invoice like :invoice escape '\\'))
+              and (:carrier is null or exists (select s.id from ShopShipment s where s.orderId = o.id and s.carrierName = :carrier))
+              and (:product is null or exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.productName like :product escape '\\'))
+              and (:partial = false or (o.status = com.javaboard.shop.domain.OrderStatus.SHIPPING
+                   and exists (select s.id from ShopShipment s where s.orderId = o.id)
+                   and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)))
             order by o.id desc""",
             countQuery = """
             select count(o) from ShopOrder o
-            where (:status is null or o.status = :status) and (:depositor is null or o.depositorName = :depositor)""")
-    Page<ShopOrder> findForAdmin(OrderStatus status, String depositor, Pageable pageable);
+            where (:status is null or o.status = :status)
+              and (:from is null or o.createdAt >= :from) and (:until is null or o.createdAt < :until)
+              and (:depositor is null or o.depositorName = :depositor)
+              and (:recipient is null or o.recipientName = :recipient)
+              and (:invoice is null or exists (select s.id from ShopShipment s where s.orderId = o.id and s.invoice like :invoice escape '\\'))
+              and (:carrier is null or exists (select s.id from ShopShipment s where s.orderId = o.id and s.carrierName = :carrier))
+              and (:product is null or exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.productName like :product escape '\\'))
+              and (:partial = false or (o.status = com.javaboard.shop.domain.OrderStatus.SHIPPING
+                   and exists (select s.id from ShopShipment s where s.orderId = o.id)
+                   and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)))""")
+    Page<ShopOrder> findForAdmin(OrderStatus status, Instant from, Instant until, String depositor, String recipient,
+                                 String invoice, String carrier, String product, boolean partial, Pageable pageable);
+
+    /** How many orders are sent in part: 배송·설치 with a parcel and a product (not installed) still unsent. */
+    @Query("""
+            select count(o) from ShopOrder o where o.status = com.javaboard.shop.domain.OrderStatus.SHIPPING
+              and exists (select s.id from ShopShipment s where s.orderId = o.id)
+              and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)""")
+    long countPartial();
 
     @Query("select o.status, count(o) from ShopOrder o group by o.status")
     List<Object[]> countByStatus();

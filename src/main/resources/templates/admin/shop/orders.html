@@ -22,19 +22,11 @@
                     <h2 id="list-title" class="text-base font-semibold text-slate-900">주문 목록</h2>
                     <p class="mt-0.5 text-sm text-slate-500">총 <span class="order-total" th:text="${orders.totalElements}">0</span>건</p>
                 </div>
-                <form method="get" th:action="@{/admin/shop-orders}" class="flex items-end gap-2">
-                    <input th:if="${status}" type="hidden" name="status" th:value="${status.name()}">
-                    <label class="text-sm"><span class="block text-xs font-medium text-slate-600">입금자명</span>
-                        <input name="depositor" th:value="${depositor}" maxlength="30" autocomplete="off"
-                               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                    </label>
-                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
-                </form>
             </div>
             <nav id="order-status-tabs" class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="주문 상태">
                 <a th:href="@{/admin/shop-orders}"
-                   th:aria-current="${status == null} ? 'page' : null"
-                   th:classappend="${status == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   th:aria-current="${status == null and !partial} ? 'page' : null"
+                   th:classappend="${status == null and !partial} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                    class="order-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">전체</a>
                 <a th:each="value : ${statuses}" th:href="@{/admin/shop-orders(status=${value.name()})}"
                    th:aria-current="${status == value} ? 'page' : null"
@@ -43,7 +35,41 @@
                     <span th:text="${value.label()}">입금 대기</span>
                     <span class="tabular-nums" th:text="${counts.getOrDefault(value, 0L)}">0</span>
                 </a>
+                <a th:href="@{/admin/shop-orders(status='PARTIAL')}"
+                   th:aria-current="${partial} ? 'page' : null"
+                   th:classappend="${partial} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="order-status-tab inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium">
+                    <span>일부 발송</span>
+                    <span class="tabular-nums" th:text="${partialCount}">0</span>
+                </a>
             </nav>
+            <form id="order-filter" method="get" th:action="@{/admin/shop-orders}" class="flex flex-wrap items-end gap-2 border-b border-slate-200 px-5 py-3">
+                <input th:if="${status}" type="hidden" name="status" th:value="${status.name()}">
+                <input th:if="${partial}" type="hidden" name="status" value="PARTIAL">
+                <label class="text-sm"><span class="block text-xs font-medium text-slate-600">주문일 부터</span>
+                    <input type="date" name="from" th:value="${filter.from()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                </label>
+                <label class="text-sm"><span class="block text-xs font-medium text-slate-600">까지</span>
+                    <input type="date" name="to" th:value="${filter.to()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                </label>
+                <label class="text-sm"><span class="block text-xs font-medium text-slate-600">찾을 곳</span>
+                    <select name="field" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <option th:each="entry : ${fields}" th:value="${entry.key}" th:text="${entry.value}"
+                                th:selected="${entry.key == filter.field()}">송장 번호</option>
+                    </select>
+                </label>
+                <label class="text-sm"><span class="block text-xs font-medium text-slate-600">찾을 말</span>
+                    <input name="q" th:value="${filter.q()}" maxlength="50" autocomplete="off" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                </label>
+                <label class="text-sm"><span class="block text-xs font-medium text-slate-600">택배사</span>
+                    <select name="carrier" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <option value="">택배사 전체</option>
+                        <option th:each="carrier : ${carriers}" th:value="${carrier.name}" th:text="${carrier.name}"
+                                th:selected="${carrier.name == filter.carrier()}">CJ대한통운</option>
+                    </select>
+                </label>
+                <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
+            </form>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="주문 목록 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
@@ -54,11 +80,12 @@
                         <th scope="col" class="px-4 py-3">입금자명</th>
                         <th scope="col" class="px-4 py-3 text-right">합계</th>
                         <th scope="col" class="px-4 py-3">상태</th>
+                        <th scope="col" class="px-4 py-3">배송</th>
                         <th scope="col" class="px-4 py-3 text-right">관리</th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="view : ${orders}" th:with="order=${view.order()}" class="order-row" th:attr="data-id=${order.id}">
+                    <tr th:each="row : ${orders}" th:with="view=${row.view()},order=${row.view().order()},delivery=${row.delivery()}" class="order-row" th:attr="data-id=${order.id}">
                         <td class="px-4 py-3 tabular-nums text-slate-500" th:text="${order.id}">1</td>
                         <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-500" th:text="${@displayTime.formatMinutes(order.createdAt)}">2026-12-22 10:00</td>
                         <td class="px-4 py-3 text-slate-900" th:text="${view.title()}">상품</td>
@@ -70,6 +97,11 @@
                                   th:text="${order.status.label()}">입금 대기</span>
                             <span th:if="${order.status.name() == 'AWAITING_DEPOSIT' and order.depositDueAt != null}" class="block text-xs text-slate-500"
                                   th:text="${@displayTime.formatMinutes(order.depositDueAt)} + '까지'">기한</span>
+                        </td>
+                        <td class="order-delivery px-4 py-3 text-xs text-slate-600">
+                            <th:block th:if="${delivery != null}">
+                                <span th:each="line : ${delivery.summary()}" class="block whitespace-nowrap" th:text="${line}">CJ대한통운</span>
+                            </th:block>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
@@ -85,7 +117,7 @@
                         </td>
                     </tr>
                     <tr th:if="${orders.isEmpty()}">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">주문이 없습니다.</td>
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500">주문이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -96,16 +128,82 @@
         </section>
     </div>
 
-    <dialog id="info-dialog" aria-labelledby="info-title" class="w-full max-w-lg admin-dialog">
+    <dialog id="info-dialog" aria-labelledby="info-title" class="w-full max-w-3xl admin-dialog">
         <div class="p-6">
-            <h2 id="info-title" class="text-lg font-semibold text-slate-900">주문</h2>
+            <h2 class="flex items-center gap-2 text-lg font-semibold text-slate-900"><span id="info-title">주문</span>
+                <span id="info-status" class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200"></span>
+                <span id="info-partial" hidden class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">일부 발송</span></h2>
             <div th:replace="~{admin/dialogs :: errors('info-errors')}"></div>
+            <section id="delivery-box" hidden class="mt-4 rounded-lg border border-slate-200">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+                    <h3 class="text-sm font-semibold text-slate-900">배송·설치</h3>
+                    <div class="flex gap-2">
+                        <button data-manage type="button" id="open-visit" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">설치 일정</button>
+                        <button data-manage type="button" id="open-shipment" class="rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500">발송 추가</button>
+                    </div>
+                </div>
+                <ul id="delivery-list" class="divide-y divide-slate-100 text-sm"></ul>
+            </section>
             <dl id="info-fields" class="mt-4 space-y-2 text-sm"></dl>
             <ul id="info-items" class="mt-4 divide-y divide-slate-100 border-t border-slate-200 text-sm"></ul>
+            <section class="mt-4 rounded-lg border border-slate-200 px-4 py-3">
+                <h3 class="text-sm font-semibold text-slate-900">상태 기록</h3>
+                <ul id="history-list" class="mt-2 space-y-1 text-sm"></ul>
+            </section>
             <div class="mt-6 flex justify-end">
                 <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
             </div>
         </div>
+    </dialog>
+
+    <dialog id="shipment-dialog" aria-labelledby="shipment-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="shipment-title" class="text-lg font-semibold text-slate-900">발송 추가</h2>
+            <div th:replace="~{admin/dialogs :: errors('shipment-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">택배사<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <select name="carrierId" required class="admin-input">
+                        <option th:each="carrier : ${carriers}" th:value="${carrier.id}" th:text="${carrier.name}">CJ대한통운</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">송장 번호<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="invoice" required maxlength="50" autocomplete="off" class="admin-input">
+                </label>
+                <fieldset>
+                    <legend class="text-sm font-medium text-slate-700">이 송장으로 보내는 상품<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
+                    <div id="shipment-items" class="mt-2 space-y-2 text-sm"></div>
+                    <p id="shipment-install-note" hidden class="mt-2 text-xs text-slate-500"></p>
+                </fieldset>
+                <p class="text-xs text-slate-500">저장하면 주문이 "배송·설치"로 바뀌고, 모든 상품을 보내면 "일부 발송" 표시가 없어져요. 회원의 "내 주문"에 배송 조회 링크가 생겨요.</p>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('shipment-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="visit-dialog" aria-labelledby="visit-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="visit-title" class="text-lg font-semibold text-slate-900">설치 일정</h2>
+            <div th:replace="~{admin/dialogs :: errors('visit-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <p id="visit-wish" class="text-sm text-slate-600"></p>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">방문 날짜<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="day" type="date" required class="admin-input">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">시간</span>
+                    <input name="time" maxlength="20" autocomplete="off" placeholder="오전, 14시" class="admin-input">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">기사 이름</span>
+                    <input name="technician" maxlength="50" autocomplete="off" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">회원의 주문 화면에 "기사 ○○○"로 보여요.</span>
+                </label>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('visit-submit', '저장')}"></div>
+        </form>
     </dialog>
 
     <dialog id="next-dialog" aria-labelledby="next-title" class="w-full max-w-sm admin-dialog">

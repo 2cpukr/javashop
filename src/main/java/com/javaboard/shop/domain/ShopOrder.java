@@ -88,6 +88,19 @@ public class ShopOrder {
     @Column(name = "canceled_at")
     private Instant canceledAt;
 
+    /** The installation visit the shop set: its day, its time ("오전", "14시") and the technician. */
+    @Column(name = "visit_date")
+    private LocalDate visitDate;
+
+    @Column(name = "visit_time", length = 20)
+    private String visitTime;
+
+    @Column(length = 50)
+    private String technician;
+
+    @Column(name = "installed_at")
+    private Instant installedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -136,6 +149,35 @@ public class ShopOrder {
         this.discountTotal = discount;
         this.total = goods + install + shipping + extra - discount;
         this.depositDueAt = depositDueAt;
+    }
+
+    /** Whether the shop may send, schedule or finish things now (paid and not yet done or canceled). */
+    public boolean deliverable() {
+        return status == OrderStatus.PAID || status == OrderStatus.PREPARING || status == OrderStatus.SHIPPING;
+    }
+
+    /** Moves a paid or preparing order to 배송·설치 when something is sent or scheduled; true when it moved. */
+    public boolean startDelivery() {
+        if (status == OrderStatus.PAID || status == OrderStatus.PREPARING) {
+            status = OrderStatus.SHIPPING;
+            return true;
+        }
+        return false;
+    }
+
+    public void scheduleVisit(LocalDate day, String time, String technician) {
+        this.visitDate = day;
+        this.visitTime = time;
+        this.technician = technician;
+    }
+
+    public void markInstalled() {
+        installedAt = Instant.now();
+    }
+
+    /** Whether the order has a product with installation. */
+    public boolean hasInstallation() {
+        return installTotal > 0 || installDate != null;
     }
 
     public boolean cancelable() {
@@ -193,5 +235,9 @@ public class ShopOrder {
     public long getTotal() { return total; }
     public Instant getDepositDueAt() { return depositDueAt; }
     public Instant getCanceledAt() { return canceledAt; }
+    public LocalDate getVisitDate() { return visitDate; }
+    public String getVisitTime() { return visitTime; }
+    public String getTechnician() { return technician; }
+    public Instant getInstalledAt() { return installedAt; }
     public Instant getCreatedAt() { return createdAt; }
 }

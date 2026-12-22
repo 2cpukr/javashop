@@ -1,8 +1,9 @@
 "use strict";
 
-// The shop's settings screen, saved with PUT /api/admin/shop/settings, and its regions with an extra shipping fee.
+// The shop's settings screen, saved with PUT /api/admin/shop/settings, its regions with an extra shipping fee and its carriers.
 const request = window.adminApi.client("../api/admin/shop/settings");
 const regions = window.adminApi.client("../api/admin/shop/shipping-regions");
+const carriers = window.adminApi.client("../api/admin/shop/carriers");
 const form = document.querySelector("#shop-settings-form");
 const number = field => field.value.trim() === "" ? null : Number(field.value);
 
@@ -57,3 +58,38 @@ window.adminDialogs.confirmDelete({
     action: id => regions(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: name => `지역 "${name}"을(를) 지웠습니다.`
 });
+
+window.adminDialogs.editor({
+    dialog: document.querySelector("#carrier-dialog"),
+    title: document.querySelector("#carrier-title"),
+    titles: { create: "택배사 추가", edit: "택배사 수정" },
+    createButton: "#open-carrier",
+    editButtons: ".edit-carrier",
+    errors: document.querySelector("#carrier-errors"),
+    submit: document.querySelector("#carrier-submit"),
+    labels: { name: "이름", trackingUrl: "조회 주소" },
+    fill(fields, data) {
+        if (data) {
+            fields.name.value = data.name;
+            fields.trackingUrl.value = data.trackingUrl ?? "";
+        }
+    },
+    save: (id, fields) => carriers(id ? encodeURIComponent(id) : "", {
+        method: id ? "PUT" : "POST",
+        json: { name: fields.name.value, trackingUrl: fields.trackingUrl.value.trim() }
+    }),
+    doneMessage: (fields, adding) => `택배사 "${fields.name.value.trim()}"을(를) ${adding ? "추가" : "저장"}했습니다.`
+});
+
+window.adminDialogs.confirmEach({
+    buttons: ".delete-carrier",
+    dialog: document.querySelector("#carrier-delete-dialog"),
+    name: document.querySelector("#carrier-delete-name"),
+    nameKey: "name",
+    errors: document.querySelector("#carrier-delete-errors"),
+    confirm: document.querySelector("#carrier-delete-confirm"),
+    action: id => carriers(encodeURIComponent(id), { method: "DELETE" }),
+    doneMessage: name => `택배사 "${name}"을(를) 지웠습니다.`
+});
+
+window.adminApi.moveButtons(carriers, { buttons: ".carrier-row .move-item", row: ".carrier-row", path: id => `${id}/place` });
