@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${title} + ' - ' + ${shopName}">쇼핑몰</title>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
+    <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
     <link rel="stylesheet" th:href="@{/site-ui/shop/shop.css}">
 </head>
 <body>

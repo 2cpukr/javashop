@@ -5,7 +5,14 @@
 <header th:replace="~{shop/fragments :: header}"></header>
 <main class="shop-in shop-main">
     <article class="shop-detail">
-        <div class="shop-photo" aria-hidden="true"></div>
+        <div class="shop-gallery">
+            <div th:if="${product.photos().isEmpty()}" class="shop-photo" aria-hidden="true"></div>
+            <img th:unless="${product.photos().isEmpty()}" class="shop-photo" th:src="@{${product.photos()[0]}}" th:alt="${product.name()}">
+            <ul th:if="${product.photos().size() > 1}" class="shop-thumbs">
+                <li th:each="photo, at : ${product.photos()}"><a th:href="@{${photo}}" target="_blank" rel="noopener"
+                        th:aria-label="|사진 ${at.count} 크게 보기|"><img th:src="@{${photo}}" alt=""></a></li>
+            </ul>
+        </div>
         <div>
             <h1 th:text="${product.name()}">상품</h1>
             <div class="shop-big" th:text="${#numbers.formatInteger(product.price(), 1, 'COMMA')} + '원'">0원</div>
@@ -33,7 +40,8 @@
     </article>
     <section class="shop-desc">
         <h2>상품 설명</h2>
-        <p th:text="${product.description()}">설명</p>
+        <div th:if="${product.descriptionHtml() != null}" class="rich-content" th:utext="${product.descriptionHtml()}"></div>
+        <p th:if="${product.descriptionHtml() == null}" class="shop-text" th:text="${product.description()}">설명</p>
     </section>
 </main>
 <footer th:replace="~{shop/fragments :: footer}"></footer>

@@ -9,10 +9,11 @@ import java.util.Optional;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/** 상품: every product (hidden ones too) by category and name, with the add and edit dialog. */
+/** 상품: every product (hidden ones too) by category and name, and the page that adds or edits one. */
 @AdminMenu(value = ShopAdminMenus.PRODUCTS, label = "상품", group = ShopAdminMenus.GROUP, order = 2,
         icon = ShopAdminMenus.PRODUCTS_ICON)
 @AdminPage
@@ -42,5 +43,18 @@ public class ShopProductAdminPage {
                 .queryParamIfPresent("q", Optional.of(search).filter(value -> !value.isEmpty()))
                 .build().toUriString());
         return "admin/shop/products";
+    }
+
+    @GetMapping(value = "/admin/" + ShopAdminMenus.PRODUCTS + "/new", produces = MediaType.TEXT_HTML_VALUE)
+    public String add(Model model) {
+        return edit(null, model);
+    }
+
+    @GetMapping(value = "/admin/" + ShopAdminMenus.PRODUCTS + "/{id}", produces = MediaType.TEXT_HTML_VALUE)
+    public String edit(@PathVariable Long id, Model model) {
+        model.addAttribute("edit", products.edit(id));
+        model.addAttribute("categories", categories.findItems());
+        model.addAttribute("maxPhotos", com.javaboard.shop.service.ShopImages.MAX_PHOTOS);
+        return "admin/shop/product-edit";
     }
 }

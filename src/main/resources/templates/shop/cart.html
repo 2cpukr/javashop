@@ -9,7 +9,8 @@
     <div class="shop-two" th:unless="${lines.empty}">
         <ul class="shop-lines">
             <li th:each="line : ${lines}" class="shop-line" th:classappend="${!line.orderable()} ? 'blocked'">
-                <div class="shop-photo small" aria-hidden="true"></div>
+                <img th:if="${line.photo()}" class="shop-photo small" th:src="@{${line.photo()}}" alt="">
+                <div th:unless="${line.photo()}" class="shop-photo small" aria-hidden="true"></div>
                 <div class="shop-line-body">
                     <a th:href="@{/shop/items/{id}(id=${line.productId()})}" th:text="${line.name()}">상품</a>
                     <div class="shop-muted" th:text="${line.install()} ? '설치까지' : '물건만 받기'">물건만 받기</div>

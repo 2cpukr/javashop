@@ -2,6 +2,8 @@ package com.javaboard.shop.service;
 
 import com.javaboard.shop.dto.CategoryItem;
 import com.javaboard.shop.dto.ProductCard;
+import com.javaboard.service.editor.RenderContext;
+import com.javaboard.service.editor.RichDocuments;
 import com.javaboard.shop.dto.ProductDetail;
 import com.javaboard.shop.repository.ShopCategoryRepository;
 import com.javaboard.shop.repository.ShopProductRepository;
@@ -24,10 +26,15 @@ public class ShopCatalog {
 
     private final ShopCategoryRepository categories;
     private final ShopProductRepository products;
+    private final ShopImages images;
+    private final RichDocuments documents;
 
-    public ShopCatalog(ShopCategoryRepository categories, ShopProductRepository products) {
+    public ShopCatalog(ShopCategoryRepository categories, ShopProductRepository products, ShopImages images,
+                       RichDocuments documents) {
         this.categories = categories;
         this.products = products;
+        this.images = images;
+        this.documents = documents;
     }
 
     public List<CategoryItem> categories() {
@@ -40,7 +47,10 @@ public class ShopCatalog {
     }
 
     public Optional<ProductDetail> product(Long id) {
-        return products.findByIdAndVisibleTrue(id).map(ProductDetail::of);
+        return products.findByIdAndVisibleTrue(id).map(product -> ProductDetail.of(product,
+                product.getDescriptionDoc() == null ? null
+                        : documents.render(product.getDescriptionDoc(), new RenderContext(images.shown(id))),
+                images.photoUrls(id)));
     }
 
     static String namePattern(String query) {
