@@ -24,6 +24,9 @@ public class ShopImage {
     @Column(name = "product_id")
     private Long productId;
 
+    @Column(name = "coupon_id")
+    private Long couponId;
+
     @Column(name = "stored_name", nullable = false, length = 60)
     private String storedName;
 
@@ -63,7 +66,13 @@ public class ShopImage {
         this.sortOrder = sortOrder;
     }
 
+    /** Keeps it as the coupon zone picture of the coupon. */
+    public void belongToCoupon(Long couponId) {
+        this.couponId = couponId;
+    }
+
     public Long getId() { return id; }
+    public Long getCouponId() { return couponId; }
     public Long getProductId() { return productId; }
     public String getStoredName() { return storedName; }
     public int getWidth() { return width; }

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('쿠폰존')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main">
+    <div class="shop-heading"><h1>쿠폰존</h1></div>
+    <p class="shop-muted">받은 쿠폰은 내 쿠폰함에 들어가고, 주문서에서 고를 수 있어요.</p>
+    <p th:if="${taken}" class="shop-note">쿠폰을 받았어요. <a th:href="@{/shop/my-coupons}">내 쿠폰함 보기</a></p>
+    <p th:if="${error}" class="shop-note bad" th:text="${error}">오류</p>
+    <p th:if="${coupons.empty}" class="shop-empty">지금 받을 수 있는 쿠폰이 없어요.</p>
+    <div class="shop-coupon-grid">
+        <article th:each="coupon : ${coupons}" class="shop-coupon-card">
+            <div class="shop-coupon-off"><b th:text="${coupon.discountShort()}">10%</b><span th:text="${coupon.appliesTo()}">주문 금액</span></div>
+            <div class="shop-coupon-body">
+                <img th:if="${coupon.image() != null}" th:src="${coupon.image()}" alt="">
+                <h2 th:text="${coupon.name()}">쿠폰</h2>
+                <span class="shop-muted" th:text="${coupon.terms().isEmpty() ? '' : coupon.terms() + ' · '} + '받은 뒤 ' + ${coupon.validDays()} + '일'">조건</span>
+                <span class="shop-muted" th:if="${coupon.takeUntil() != null}" th:text="${#temporals.format(coupon.takeUntil(), 'M월 d일')} + '까지 받을 수 있어요'">기한</span>
+                <form th:if="${signedIn and !coupon.taken()}" th:action="@{/shop/coupons/{id}/take(id=${coupon.id()})}" method="post">
+                    <button type="submit">받기</button>
+                </form>
+                <form th:if="${coupon.taken()}"><button type="button" disabled>받았어요</button></form>
+                <a th:unless="${signedIn}" th:href="@{/login}">로그인하고 받기</a>
+            </div>
+        </article>
+    </div>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

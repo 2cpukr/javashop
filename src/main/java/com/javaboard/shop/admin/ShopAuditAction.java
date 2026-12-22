@@ -17,7 +17,14 @@ public enum ShopAuditAction implements AuditActionType {
     SHOP_CATEGORY_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/categories/{id}", "SHOP_CATEGORY"),
     SHOP_CATEGORY_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/categories/{id}/place", "SHOP_CATEGORY"),
     SHOP_CATEGORY_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/categories/{id}", "SHOP_CATEGORY"),
-    SHOP_SETTINGS_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/settings", "SHOP_SETTINGS");
+    SHOP_SETTINGS_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/settings", "SHOP_SETTINGS"),
+    SHOP_COUPON_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/coupons", "SHOP_COUPON"),
+    SHOP_COUPON_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/coupons/{id}", "SHOP_COUPON"),
+    SHOP_COUPON_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/coupons/{id}", "SHOP_COUPON"),
+    SHOP_SHIPPING_REGION_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/shipping-regions", "SHOP_SHIPPING_REGION"),
+    SHOP_SHIPPING_REGION_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/shipping-regions/{id}", "SHOP_SHIPPING_REGION"),
+    SHOP_SHIPPING_REGION_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/shipping-regions/{id}", "SHOP_SHIPPING_REGION"),
+    SHOP_COUPON_TAKE(AuditLogKind.MEMBER, "POST", "/shop/coupons/{id}/take", "SHOP_COUPON");
 
     private final AuditLogKind kind;
     private final String httpMethod;

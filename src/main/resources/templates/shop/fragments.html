@@ -20,6 +20,8 @@
         </form>
         <nav class="shop-links">
             <a th:unless="${signedIn}" th:href="@{/login}">로그인</a>
+            <a th:href="@{/shop/coupons}">쿠폰존</a>
+            <a th:if="${signedIn}" th:href="@{/shop/my-coupons}">쿠폰함</a>
             <a th:if="${signedIn}" th:href="@{/shop/orders}">내 주문</a>
             <a th:if="${signedIn}" th:href="@{/shop/cart}">장바구니<span th:if="${cartCount > 0}" class="shop-badge" th:text="${cartCount}">0</span></a>
         </nav>
@@ -32,11 +34,23 @@
         </div>
     </nav>
 </header>
-<aside th:fragment="totals(totals)" class="shop-sum">
-    <div class="shop-sum-row"><span>상품 금액</span><span th:text="${#numbers.formatInteger(totals.goods(), 1, 'COMMA')} + '원'">0원</span></div>
-    <div class="shop-sum-row" th:if="${totals.installation() > 0}"><span>설치비</span><span th:text="${#numbers.formatInteger(totals.installation(), 1, 'COMMA')} + '원'">0원</span></div>
-    <div class="shop-sum-row"><span>배송비</span><span th:text="${#numbers.formatInteger(totals.shipping(), 1, 'COMMA')} + '원'">0원</span></div>
-    <div class="shop-sum-row total"><span>결제 금액</span><span th:text="${#numbers.formatInteger(totals.total(), 1, 'COMMA')} + '원'">0원</span></div>
+<aside th:fragment="totals(totals)" class="shop-sum" id="shop-sum">
+    <div class="shop-sum-row"><span>상품 금액</span><span data-sum="goods" th:text="${#numbers.formatInteger(totals.goods(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-sum-row" th:if="${totals.installation() > 0}"><span>설치비</span><span data-sum="installation" th:text="${#numbers.formatInteger(totals.installation(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-sum-row"><span>배송비</span><span>
+        <s class="shop-was" data-sum="shippingFee" th:hidden="${!totals.freeShipping()}" th:text="${#numbers.formatInteger(totals.shippingFee(), 1, 'COMMA')} + '원'">0원</s>
+        <span data-sum="shipping" th:text="${#numbers.formatInteger(totals.shipping(), 1, 'COMMA')} + '원'">0원</span></span></div>
+    <div class="shop-sum-row" data-row="extra" th:hidden="${totals.extraShipping() == 0}">
+        <span>추가 배송비<span data-sum="extraRegion" th:text="${totals.extra().region() == null} ? '' : ${' (' + totals.extra().region() + ')'}"></span></span>
+        <span data-sum="extraShipping" th:text="${#numbers.formatInteger(totals.extraShipping(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-sum-row minus" data-row="discount" th:hidden="${totals.discount() == 0}"><span>쿠폰 할인</span>
+        <span data-sum="discount" th:text="'-' + ${#numbers.formatInteger(totals.discount(), 1, 'COMMA')} + '원'">-0원</span></div>
+    <div class="shop-sum-row total"><span>결제 금액</span><span data-sum="total" th:text="${#numbers.formatInteger(totals.total(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-free" th:if="${totals.freeShippingShown()}">
+        <span th:text="${#numbers.formatInteger(totals.freeShippingOver(), 1, 'COMMA')} + '원 이상 사면 무료 배송'">50,000원 이상 사면 무료 배송</span>
+        <strong th:if="${totals.freeShipping()}">무료 배송으로 보내 드려요</strong>
+        <strong th:unless="${totals.freeShipping()}" th:text="${#numbers.formatInteger(totals.freeShippingLeft(), 1, 'COMMA')} + '원 더 담으면 배송비가 무료예요'">11,000원 더 담으면 배송비가 무료예요</strong>
+    </div>
 </aside>
 <footer th:fragment="footer" class="shop-foot">
     <div class="shop-in">

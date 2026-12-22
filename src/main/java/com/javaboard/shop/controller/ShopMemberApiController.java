@@ -3,11 +3,11 @@ package com.javaboard.shop.controller;
 import com.javaboard.service.request.RequestKeys;
 import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.dto.CartLine;
-import com.javaboard.shop.dto.CartTotals;
 import com.javaboard.shop.dto.OrderRequest;
 import com.javaboard.shop.dto.OrderResponse;
 import com.javaboard.shop.service.ShopCart;
 import com.javaboard.shop.service.ShopOrders;
+import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -38,12 +38,15 @@ public class ShopMemberApiController {
     private final ShopOrders orders;
     private final RequestKeys requestKeys;
     private final ShopSettings settings;
+    private final ShopPricing pricing;
 
-    public ShopMemberApiController(ShopCart cart, ShopOrders orders, ShopSettings settings, RequestKeys requestKeys) {
+    public ShopMemberApiController(ShopCart cart, ShopOrders orders, ShopSettings settings, RequestKeys requestKeys,
+                                   ShopPricing pricing) {
         this.requestKeys = requestKeys;
         this.cart = cart;
         this.orders = orders;
         this.settings = settings;
+        this.pricing = pricing;
     }
 
     @GetMapping("/cart")
@@ -54,7 +57,7 @@ public class ShopMemberApiController {
     @PostMapping("/cart")
     public CartResponse add(@RequestBody AddRequest request, Authentication authentication) {
         var userId = ShopMember.id(authentication);
-        cart.add(userId, request.productId(), request.install(), request.quantity() == null ? 1 : request.quantity());
+        cart.add(userId, request.productId(), Boolean.TRUE.equals(request.install()), request.quantity() == null ? 1 : request.quantity());
         return cartOf(userId);
     }
 
@@ -125,17 +128,20 @@ public class ShopMemberApiController {
 
     private CartResponse cartOf(Long userId) {
         var lines = cart.lines(userId);
-        var totals = CartTotals.of(lines);
-        return new CartResponse(lines, totals.goods(), totals.installation(), totals.shipping(), totals.total());
+        var totals = pricing.totals(lines);
+        return new CartResponse(lines, totals.goods(), totals.installation(), totals.shipping(), totals.freeShipping(),
+                totals.freeShippingLeft(), totals.total());
     }
 
-    public record AddRequest(Long productId, boolean install, Integer quantity) {
+    public record AddRequest(Long productId, Boolean install, Integer quantity) {
     }
 
     public record QuantityRequest(int quantity) {
     }
 
-    public record CartResponse(List<CartLine> lines, long goods, long installation, long shipping, long total) {
+    /** The cart; {@code freeShippingLeft}: how much more makes shipping free (0 when it is, or the shop has none). */
+    public record CartResponse(List<CartLine> lines, long goods, long installation, long shipping, boolean freeShipping,
+                               long freeShippingLeft, long total) {
     }
 
     public record OrderForm(Recipient savedAddress, boolean consentNeeded, LocalDate earliestInstallDate) {

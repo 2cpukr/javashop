@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 /** What the shop's header needs on every shop page: its name, the categories, sign-in and the cart's count. */
-@ControllerAdvice(assignableTypes = {ShopPageController.class, ShopCartController.class, ShopOrderController.class})
+@ControllerAdvice(assignableTypes = {ShopPageController.class, ShopCartController.class, ShopOrderController.class,
+        ShopCouponController.class})
 public class ShopFrameAdvice {
 
     private final ShopSettings settings;

@@ -37,6 +37,36 @@
                            th:value="${settings.depositDays()}" class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">주문하고 이 날수 안에 입금이 확인되지 않으면 주문이 저절로 취소됩니다(1~30일, 새 주문부터).</span>
                 </label>
+                <h3 class="pt-4 text-base font-semibold text-slate-900">배송</h3>
+                <label class="block max-w-xs">
+                    <span class="text-sm font-medium text-slate-700">무료 배송 기준 금액(원)</span>
+                    <input name="freeShippingOver" type="number" min="1" step="1" inputmode="numeric"
+                           th:value="${settings.freeShippingOver()}" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">한 주문의 상품 금액(쿠폰 할인 전)이 이 금액 이상이면 배송비를 받지 않습니다. 비워 두면 상품마다 정한 배송비를 그대로 받습니다. 추가 배송비(아래)는 무료 배송이어도 받습니다.</span>
+                </label>
+                <h3 class="pt-4 text-base font-semibold text-slate-900">회원가입 쿠폰</h3>
+                <fieldset>
+                    <legend class="text-sm font-medium text-slate-700">발행</legend>
+                    <div class="mt-1 flex flex-wrap gap-x-4 text-sm">
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="signupCoupon" value="true" th:checked="${settings.signupCoupon()}"> 함</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="signupCoupon" value="false" th:checked="${!settings.signupCoupon()}"> 안 함</label>
+                    </div>
+                    <span class="mt-1 block text-xs text-slate-500">새로 가입한 회원의 쿠폰함에 주문 금액 할인 쿠폰을 한 장 넣습니다. 바꾸면 그 뒤에 가입하는 회원부터 새 조건으로 받습니다.</span>
+                </fieldset>
+                <label class="block max-w-xs">
+                    <span class="text-sm font-medium text-slate-700">할인 금액(원)</span>
+                    <input name="signupAmount" type="number" min="1" step="1" inputmode="numeric" th:value="${settings.signupAmount()}" class="admin-input">
+                </label>
+                <label class="block max-w-xs">
+                    <span class="text-sm font-medium text-slate-700">최소 주문 금액(원)</span>
+                    <input name="signupMinOrder" type="number" min="1" step="1" inputmode="numeric" th:value="${settings.signupMinOrder()}" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">비워 두면 제한이 없습니다.</span>
+                </label>
+                <label class="block max-w-xs">
+                    <span class="text-sm font-medium text-slate-700">쓸 수 있는 날(일)</span>
+                    <input name="signupDays" type="number" min="1" max="365" step="1" inputmode="numeric" th:value="${settings.signupDays()}" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">가입한 날부터 셉니다.</span>
+                </label>
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
                 <div th:replace="~{admin/dialogs :: errors('shop-settings-errors')}"></div>
@@ -46,7 +76,86 @@
                 </div>
             </div>
         </form>
+
+        <section class="admin-card" aria-labelledby="regions-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                    <h2 id="regions-title" class="text-base font-semibold text-slate-900">추가 배송비</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">받는 곳의 우편번호가 범위 안이면 배송비에 더합니다. 무료 배송이어도 받습니다. 바꾸면 새 주문부터 적용됩니다.</p>
+                </div>
+                <button data-manage type="button" id="open-create"
+                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">지역 추가</button>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="추가 배송비 지역 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">지역 이름</th>
+                        <th scope="col" class="px-4 py-3">우편번호</th>
+                        <th scope="col" class="px-4 py-3 text-right">추가 금액</th>
+                        <th scope="col" class="admin-table-actions">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="region : ${regions}" class="region-row">
+                        <td class="px-4 py-3 font-medium text-slate-900" th:text="${region.name}">제주</td>
+                        <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-600" th:text="${region.zipFrom + ' ~ ' + region.zipTo}">63000 ~ 63644</td>
+                        <td class="px-4 py-3 text-right tabular-nums" th:text="${#numbers.formatInteger(region.fee, 1, 'COMMA')} + '원'">3,000원</td>
+                        <td class="admin-table-actions">
+                            <button data-manage type="button"
+                                    class="edit-region mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${region.id},data-name=${region.name},data-zip-from=${region.zipFrom},data-zip-to=${region.zipTo},data-fee=${region.fee}">수정</button>
+                            <button data-manage type="button"
+                                    class="delete-region inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${region.id},data-name=${region.name}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(regions)}">
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">추가 배송비를 받는 지역이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
+
+    <dialog id="region-dialog" aria-labelledby="region-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="region-title" class="text-lg font-semibold text-slate-900">지역 추가</h2>
+            <div th:replace="~{admin/dialogs :: errors('region-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">지역 이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="name" required maxlength="50" autocomplete="off" placeholder="제주" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">주문서에 "추가 배송비 (제주)"처럼 보입니다.</span>
+                </label>
+                <div class="grid grid-cols-2 gap-x-4">
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">우편번호 시작<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="zipFrom" required maxlength="5" inputmode="numeric" pattern="[0-9]{5}" class="admin-input">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">우편번호 끝<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="zipTo" required maxlength="5" inputmode="numeric" pattern="[0-9]{5}" class="admin-input">
+                    </label>
+                </div>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">추가 금액(원)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="fee" type="number" required min="1" step="1" inputmode="numeric" class="admin-input">
+                </label>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('region-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">지역 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 지역을 지울까요? 이미 한 주문의 추가 배송비는 그대로입니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
 </main>
 </body>
 </html>

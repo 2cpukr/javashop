@@ -1,4 +1,5 @@
 /* javashop: the shop's own look, apart from the community's site.css. */
+[hidden]{display:none !important}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;color:#1f2937;background:#f3f4f6}
 a{color:inherit;text-decoration:none}
@@ -57,7 +58,8 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
 .shop-options{border:0;margin:12px 0 0;padding:0}
 .shop-option{border:1px solid #d1d5db;border-radius:8px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;cursor:pointer}
 .shop-option input{margin:0 6px 0 0}
-.shop-option span:first-of-type{flex:1}
+.shop-option span:first-of-type{flex:none;white-space:nowrap}
+.shop-option span+span{text-align:right}
 .shop-option:has(input:checked),.shop-option.on{border-color:#336699;background:#f0f6fc}
 .shop-option.off{color:#9ca3af;cursor:default}
 .shop-qty{display:flex;align-items:center;gap:8px;margin-top:12px;color:#4b5563}
@@ -80,6 +82,32 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
 .shop-sum{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px}
 .shop-sum-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9;color:#4b5563}
 .shop-sum-row.total{border:0;font-weight:800;color:#111;font-size:16px}
+.shop-sum-row.minus span+span{color:#dc2626}
+.shop-was{color:#9ca3af;margin-right:6px}
+.shop-free{background:#eff6ff;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px;color:#4b5563;display:flex;flex-direction:column;gap:2px}
+.shop-free strong{color:#1d4ed8}
+.shop-extra-hint{color:#b45309;font-size:13px;margin:-4px 0 10px 120px}
+.shop-coupon{display:grid;grid-template-columns:180px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.shop-coupon div{display:flex;flex-direction:column}
+.shop-coupon select{border:1px solid #d1d5db;border-radius:6px;padding:9px 10px;font-size:14px;width:100%;background:#fff}
+.shop-coupon select:disabled{color:#9ca3af}
+.shop-coupon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.shop-coupon-card{display:flex;background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
+.shop-coupon-off{width:130px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 8px;background:#eff6ff;border-right:2px dashed #bfdbfe;color:#1d4ed8;text-align:center}
+.shop-coupon-off b{font-size:20px}
+.shop-coupon-off span{font-size:12px}
+.shop-coupon-body{flex:1;display:flex;flex-direction:column;gap:3px;padding:14px;min-width:0}
+.shop-coupon-body h2{font-size:15px;font-weight:700;margin:0}
+.shop-coupon-body img{width:100%;max-height:120px;object-fit:cover;border-radius:6px}
+.shop-coupon-body form{margin-top:6px}
+.shop-coupon-body button{border-radius:6px;padding:6px 14px;font-weight:700;background:#2e66d0;color:#fff;border:1px solid #2e66d0}
+.shop-coupon-body button:disabled{background:#fff;color:#2e66d0}
+.shop-coupon-card.used{opacity:.6}
+.shop-note{background:#ecfdf5;color:#047857;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.shop-note.bad{background:#fef2f2;color:#b91c1c}
+.shop-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.shop-tabs a{border-radius:16px;padding:6px 12px;color:#374151;font-size:14px;white-space:nowrap}
+.shop-tabs a[aria-current]{background:#2e66d0;color:#fff}
 .shop-box{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin-bottom:14px}
 .shop-box h2{font-size:15px;margin-bottom:12px}
 .shop-box p{margin:6px 0}
@@ -98,4 +126,9 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
   .shop-two{grid-template-columns:1fr}
   .shop-two-end .shop-btn{flex:1}
   .shop-field{grid-template-columns:1fr;gap:4px}
+  .shop-extra-hint{margin-left:0}
+  .shop-coupon{grid-template-columns:1fr;gap:6px}
+  .shop-option{flex-wrap:wrap}
+  .shop-option span+span{text-align:left}
+  .shop-coupon-off{width:104px}
 }

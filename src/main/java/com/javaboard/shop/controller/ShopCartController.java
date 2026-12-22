@@ -1,7 +1,7 @@
 package com.javaboard.shop.controller;
 
-import com.javaboard.shop.dto.CartTotals;
 import com.javaboard.shop.service.ShopCart;
+import com.javaboard.shop.service.ShopPricing;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,16 +15,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class ShopCartController {
 
     private final ShopCart cart;
+    private final ShopPricing pricing;
 
-    public ShopCartController(ShopCart cart) {
+    public ShopCartController(ShopCart cart, ShopPricing pricing) {
         this.cart = cart;
+        this.pricing = pricing;
     }
 
     @GetMapping("/shop/cart")
     public String cart(Authentication authentication, Model model) {
         var lines = cart.lines(ShopMember.id(authentication));
         model.addAttribute("lines", lines);
-        model.addAttribute("totals", CartTotals.of(lines));
+        model.addAttribute("totals", pricing.totals(lines));
         model.addAttribute("orderable", !lines.isEmpty() && lines.stream().allMatch(line -> line.orderable()));
         return "shop/cart";
     }

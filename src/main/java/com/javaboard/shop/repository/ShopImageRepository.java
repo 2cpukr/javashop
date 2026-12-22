@@ -16,9 +16,11 @@ public interface ShopImageRepository extends JpaRepository<ShopImage, Long> {
     List<ShopImage> findByProductIdAndPhotoTrueOrderBySortOrderAscIdAsc(Long productId);
 
     /** Of these images, the ones still loose or already the product's (others belong to another product). */
-    @Query("select i from ShopImage i where i.id in :ids and (i.productId is null or i.productId = :productId)")
+    @Query("select i from ShopImage i where i.id in :ids and i.couponId is null and (i.productId is null or i.productId = :productId)")
     List<ShopImage> findUsable(Collection<Long> ids, Long productId);
 
-    @Query("select i from ShopImage i where i.productId is null and i.createdAt < :before")
+    @Query("select i from ShopImage i where i.productId is null and i.couponId is null and i.createdAt < :before")
     List<ShopImage> findLooseBefore(Instant before);
+
+    List<ShopImage> findByCouponId(Long couponId);
 }

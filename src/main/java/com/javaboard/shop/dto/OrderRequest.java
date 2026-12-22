@@ -9,11 +9,16 @@ import java.util.regex.Pattern;
 
 /**
  * What the order form sends: who receives it and where, the installation date and request (when a line asks for
- * installation), the depositor's name, whether to keep the address, and the shop consent (asked at the first order).
+ * installation), the depositor's name, whether to keep the address, the shop consent (asked at the first order) and
+ * the chosen coupons (none when missing).
  */
 public record OrderRequest(String name, String phone, String postcode, String address1, String address2,
                            LocalDate installDate, String installRequest, String depositorName, boolean keepAddress,
-                           boolean agree) {
+                           boolean agree, CouponChoice coupons) {
+
+    public OrderRequest {
+        coupons = coupons == null ? CouponChoice.NONE : coupons;
+    }
 
     private static final Pattern PHONE = Pattern.compile("[0-9-]{9,20}");
     private static final Pattern POSTCODE = Pattern.compile("[0-9]{5}");

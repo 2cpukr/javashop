@@ -6,13 +6,15 @@
 <main class="shop-in shop-main">
     <div class="shop-heading"><h1>주문서</h1></div>
     <p th:if="${error}" class="shop-error" role="alert" th:text="${error}">오류</p>
-    <form th:action="@{/shop/orders}" method="post" class="shop-two">
+    <form th:action="@{/shop/orders}" method="post" class="shop-two" id="order-form" th:attr="data-price=@{/shop/order/price}">
         <div>
             <section class="shop-box">
                 <h2>받는 분</h2>
                 <label class="shop-field"><span>이름 *</span><input name="name" th:value="${form.name()}" maxlength="30" required></label>
                 <label class="shop-field"><span>휴대폰 *</span><input name="phone" th:value="${form.phone()}" maxlength="20" inputmode="tel" required></label>
                 <label class="shop-field"><span>우편번호 *</span><input name="postcode" th:value="${form.postcode()}" maxlength="5" inputmode="numeric" required></label>
+                <p class="shop-extra-hint" id="extra-hint" th:hidden="${totals.extraShipping() == 0}"
+                   th:text="${totals.extraShipping() == 0} ? '' : ${totals.extra().region() + ' 지역이라 추가 배송비 ' + #numbers.formatInteger(totals.extraShipping(), 1, 'COMMA') + '원이 붙어요.'}"></p>
                 <label class="shop-field"><span>주소 *</span><input name="address1" th:value="${form.address1()}" maxlength="200" required></label>
                 <label class="shop-field"><span>상세 주소</span><input name="address2" th:value="${form.address2()}" maxlength="200"></label>
                 <label class="shop-check"><input type="checkbox" name="keepAddress" value="true" th:checked="${form.keepAddress()}"> 이 주소를 다음 주문에도 쓰기</label>
@@ -22,6 +24,32 @@
                 <label class="shop-field"><span>희망일 *</span><input type="date" name="installDate" th:value="${form.installDate()}" th:min="${earliestInstall}" required></label>
                 <label class="shop-field"><span>요청 사항</span><input name="installRequest" th:value="${form.installRequest()}" maxlength="200" placeholder="예: 3층 서버실, 엘리베이터 있음"></label>
                 <p class="shop-muted">설치 일정은 확인 후 전화로 다시 정합니다.</p>
+            </section>
+            <section class="shop-box" th:if="${coupons.count() > 0}" id="coupon-box">
+                <h2>쿠폰 할인 <span class="shop-muted">쓸 수 있는 쿠폰 <span th:text="${coupons.count()}">0</span>장 · <a th:href="@{/shop/coupons}">쿠폰존</a></span></h2>
+                <div class="shop-coupon" th:each="line : ${lines}">
+                    <div><strong th:text="${line.name()}">1U 랙 서버</strong><span class="shop-muted">상품 쿠폰</span></div>
+                    <select name="lineCoupon" th:with="options=${coupons.lines().get(line.id())}" th:disabled="${#lists.isEmpty(options)}">
+                        <option th:value="${line.id() + ':'}" th:text="${#lists.isEmpty(options)} ? '쓸 수 있는 쿠폰 없음' : '쿠폰 안 씀'">쿠폰 안 씀</option>
+                        <option th:each="option : ${options}" th:value="${line.id() + ':' + option.coupon().id()}"
+                                th:selected="${chosen.lines().get(line.id()) == option.coupon().id()}"
+                                th:text="${option.coupon().name() + ' (-' + #numbers.formatInteger(option.discount(), 1, 'COMMA') + '원)'}">쿠폰</option>
+                    </select>
+                </div>
+                <div class="shop-coupon" th:each="slot : ${ {'order', 'shipping', 'install'} }"
+                     th:with="options=${slot == 'order'} ? ${coupons.order()} : (${slot == 'shipping'} ? ${coupons.shipping()} : ${coupons.install()}),
+                              picked=${slot == 'order'} ? ${chosen.order()} : (${slot == 'shipping'} ? ${chosen.shipping()} : ${chosen.install()}),
+                              title=${slot == 'order'} ? '주문 금액' : (${slot == 'shipping'} ? '배송비' : '설치비')"
+                     th:unless="${slot == 'install' and totals.installation() == 0}">
+                    <div><strong th:text="${title}">주문 금액</strong><span class="shop-muted" th:text="${title + ' 쿠폰'}">주문 금액 쿠폰</span></div>
+                    <select th:name="${slot + 'Coupon'}" th:disabled="${#lists.isEmpty(options)}">
+                        <option value="" th:text="${#lists.isEmpty(options)} ? '쓸 수 있는 쿠폰 없음' : '쿠폰 안 씀'">쿠폰 안 씀</option>
+                        <option th:each="option : ${options}" th:value="${option.coupon().id()}" th:selected="${picked == option.coupon().id()}"
+                                th:text="${option.coupon().name() + ' (-' + #numbers.formatInteger(option.discount(), 1, 'COMMA') + '원)'}">쿠폰</option>
+                    </select>
+                </div>
+                <p class="shop-muted">상품마다 한 장, 주문 금액·배송비·설치비에 한 장씩 쓸 수 있어요. 주문을 취소하면 쿠폰은 돌아와요.</p>
+                <p class="shop-warn" id="coupon-error" role="alert" hidden></p>
             </section>
             <section class="shop-box">
                 <h2>결제 방법</h2>
@@ -43,5 +71,6 @@
     </form>
 </main>
 <footer th:replace="~{shop/fragments :: footer}"></footer>
+<script defer th:src="@{/site-ui/shop/order.js}"></script>
 </body>
 </html>

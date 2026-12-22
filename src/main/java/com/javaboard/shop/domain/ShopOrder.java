@@ -70,6 +70,15 @@ public class ShopOrder {
     @Column(name = "shipping_total", nullable = false)
     private long shippingTotal;
 
+    @Column(name = "extra_shipping", nullable = false)
+    private long extraShipping;
+
+    @Column(name = "extra_shipping_region", length = 50)
+    private String extraShippingRegion;
+
+    @Column(name = "discount_total", nullable = false)
+    private long discountTotal;
+
     @Column(nullable = false)
     private long total;
 
@@ -113,11 +122,19 @@ public class ShopOrder {
         updatedAt = Instant.now();
     }
 
-    public void setTotals(long goods, long install, long shipping, Instant depositDueAt) {
+    /**
+     * The money of the order: goods, installation, shipping and the extra fee of the address's region
+     * ({@code extraRegion} its name, null without), less what its coupons took off.
+     */
+    public void setTotals(long goods, long install, long shipping, long extra, String extraRegion, long discount,
+                          Instant depositDueAt) {
         this.goodsTotal = goods;
         this.installTotal = install;
         this.shippingTotal = shipping;
-        this.total = goods + install + shipping;
+        this.extraShipping = extra;
+        this.extraShippingRegion = extraRegion;
+        this.discountTotal = discount;
+        this.total = goods + install + shipping + extra - discount;
         this.depositDueAt = depositDueAt;
     }
 
@@ -170,6 +187,9 @@ public class ShopOrder {
     public long getGoodsTotal() { return goodsTotal; }
     public long getInstallTotal() { return installTotal; }
     public long getShippingTotal() { return shippingTotal; }
+    public long getDiscountTotal() { return discountTotal; }
+    public long getExtraShipping() { return extraShipping; }
+    public String getExtraShippingRegion() { return extraShippingRegion; }
     public long getTotal() { return total; }
     public Instant getDepositDueAt() { return depositDueAt; }
     public Instant getCanceledAt() { return canceledAt; }

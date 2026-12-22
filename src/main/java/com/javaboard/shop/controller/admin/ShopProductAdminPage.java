@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /** 상품: every product (hidden ones too) by category and name, and the page that adds or edits one. */
-@AdminMenu(value = ShopAdminMenus.PRODUCTS, label = "상품", group = ShopAdminMenus.GROUP, order = 2,
+@AdminMenu(value = ShopAdminMenus.PRODUCTS, label = "상품", group = ShopAdminMenus.GROUP, order = 3,
         icon = ShopAdminMenus.PRODUCTS_ICON)
 @AdminPage
 public class ShopProductAdminPage {

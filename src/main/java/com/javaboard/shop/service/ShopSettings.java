@@ -17,6 +17,14 @@ public class ShopSettings {
     /** Days to pay a bank-transfer order before it is canceled by itself. */
     public static final String DEPOSIT_DAYS = "shop.deposit_days";
     public static final int DEFAULT_DEPOSIT_DAYS = 3;
+    /** The goods amount (won) from which an order ships free; 0 or unset: never. */
+    public static final String FREE_SHIPPING_OVER = "shop.free_shipping_over";
+    /** The sign-up coupon (ShopSignupCoupon): on, won off, minimum order, days, and the coupon members get. */
+    public static final String SIGNUP_COUPON = "shop.signup_coupon";
+    public static final String SIGNUP_COUPON_AMOUNT = "shop.signup_coupon.amount";
+    public static final String SIGNUP_COUPON_MIN_ORDER = "shop.signup_coupon.min_order";
+    public static final String SIGNUP_COUPON_DAYS = "shop.signup_coupon.days";
+    public static final String SIGNUP_COUPON_ID = "shop.signup_coupon.id";
 
     private final ShopSettingRepository settings;
 
@@ -37,6 +45,21 @@ public class ShopSettings {
         } catch (NumberFormatException unreadable) {
             return defaultValue;
         }
+    }
+
+    /** A whole number of won; an unsaved, empty or unreadable value reads as 0. */
+    @Transactional(readOnly = true)
+    public long getLong(String key) {
+        try {
+            return Long.parseLong(get(key, "0").strip());
+        } catch (NumberFormatException unreadable) {
+            return 0;
+        }
+    }
+
+    /** The goods amount from which an order ships free (0: never). */
+    public long freeShippingOver() {
+        return Math.max(getLong(FREE_SHIPPING_OVER), 0);
     }
 
     @Transactional

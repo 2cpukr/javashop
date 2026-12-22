@@ -3,25 +3,32 @@ package com.javaboard.shop.controller.admin;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.service.ShopSettingsAdmin;
+import com.javaboard.shop.service.ShopShippingRegions;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/** 쇼핑몰 설정: the shop's name, the bank account for transfers and the days to pay (kept apart from site settings). */
-@AdminMenu(value = ShopAdminMenus.SETTINGS, label = "쇼핑몰 설정", group = ShopAdminMenus.GROUP, order = 4,
+/**
+ * 쇼핑몰 설정: the shop's name, the bank account for transfers, the days to pay, free shipping, the sign-up coupon and
+ * the regions with an extra shipping fee (kept apart from site settings).
+ */
+@AdminMenu(value = ShopAdminMenus.SETTINGS, label = "쇼핑몰 설정", group = ShopAdminMenus.GROUP, order = 5,
         icon = ShopAdminMenus.SETTINGS_ICON)
 @AdminPage
 public class ShopSettingsAdminPage {
 
     private final ShopSettingsAdmin settings;
+    private final ShopShippingRegions regions;
 
-    public ShopSettingsAdminPage(ShopSettingsAdmin settings) {
+    public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions) {
         this.settings = settings;
+        this.regions = regions;
     }
 
     @GetMapping(value = "/admin/" + ShopAdminMenus.SETTINGS, produces = MediaType.TEXT_HTML_VALUE)
     public String settings(Model model) {
         model.addAttribute("settings", settings.current());
+        model.addAttribute("regions", regions.list());
         return "admin/shop/settings";
     }
 }

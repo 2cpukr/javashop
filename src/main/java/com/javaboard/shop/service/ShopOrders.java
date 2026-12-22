@@ -9,7 +9,6 @@ import com.javaboard.shop.domain.ShopConsent;
 import com.javaboard.shop.domain.ShopOrder;
 import com.javaboard.shop.domain.ShopOrderItem;
 import com.javaboard.shop.dto.CartLine;
-import com.javaboard.shop.dto.CartTotals;
 import com.javaboard.shop.dto.OrderRequest;
 import com.javaboard.shop.dto.OrderView;
 import com.javaboard.shop.repository.ShopAddressRepository;
@@ -42,19 +41,19 @@ public class ShopOrders {
     private final ShopProductRepository products;
     private final ShopConsentRepository consents;
     private final ShopAddressRepository addresses;
-    private final ShopSettings settings;
+    private final OrderMoney money;
     private final OrderSupport support;
 
     public ShopOrders(ShopCart cart, ShopOrderRepository orders, ShopOrderItemRepository orderItems,
                       ShopProductRepository products, ShopConsentRepository consents, ShopAddressRepository addresses,
-                      ShopSettings settings, OrderSupport support) {
+                      OrderMoney money, OrderSupport support) {
         this.cart = cart;
         this.orders = orders;
         this.orderItems = orderItems;
         this.products = products;
         this.consents = consents;
         this.addresses = addresses;
-        this.settings = settings;
+        this.money = money;
         this.support = support;
     }
 
@@ -73,7 +72,10 @@ public class ShopOrders {
         return LocalDate.now(support.timeZone().zone());
     }
 
-    /** Makes an order of everything in the cart and empties it; refuses when a line can no longer be ordered. */
+    /**
+     * Makes an order of everything in the cart with the chosen coupons and empties the cart; refuses when a line can no
+     * longer be ordered or a coupon used.
+     */
     public ShopOrder place(Long userId, OrderRequest request) {
         var member = support.members().requireActive(userId);
         var lines = cart.lines(userId);
@@ -83,6 +85,7 @@ public class ShopOrders {
         var installation = lines.stream().anyMatch(CartLine::install);
         var consentNeeded = consentNeeded(userId);
         request.check(today(), installation, consentNeeded);
+        var priced = money.pricing().price(userId, lines, request.postcode(), request.coupons());
         for (var line : lines) {
             if (!line.available() || products.takeStock(line.productId(), line.quantity()) == 0) {
                 throw new BusinessException(HttpStatus.CONFLICT, line.name() + ": 지금은 주문할 수 없거나 재고가 모자랍니다.");
@@ -92,10 +95,13 @@ public class ShopOrders {
         var order = new ShopOrder(userId, recipient, installation ? request.installDate() : null,
                 installation ? OrderRequestText.orNull(request.installRequest()) : null, PaymentMethod.BANK_TRANSFER,
                 request.depositorName().strip());
-        var totals = CartTotals.of(lines);
-        var days = Math.clamp(settings.getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS), 1, 30);
-        order.setTotals(totals.goods(), totals.installation(), totals.shipping(), Instant.now().plus(Duration.ofDays(days)));
+        var totals = priced.totals();
+        var days = Math.clamp(money.settings().getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS), 1, 30);
+        order.setTotals(totals.goods(), totals.installation(), totals.shipping(), totals.extraShipping(),
+                totals.extra().region(), totals.discount(),
+                Instant.now().plus(Duration.ofDays(days)));
         order = orders.save(order);
+        money.coupons().useOn(userId, order.getId(), priced.applied());
         for (var line : lines) {
             orderItems.save(new ShopOrderItem(order.getId(), line.productId(), line.name(), line.price(), line.install(),
                     line.install() ? line.installFee() : 0, line.quantity()));
@@ -151,9 +157,10 @@ public class ShopOrders {
                 .map(order -> new OrderView(order, orderItems.findByOrderIdOrderById(orderId)));
     }
 
-    /** Cancels the order and puts its stock back (members, the deposit deadline and the shop's administrators). */
+    /** Cancels the order, puts its stock back and gives its coupons back (members, the deposit deadline and the shop's administrators). */
     void cancelAndReturnStock(ShopOrder order) {
         order.cancel();
+        money.coupons().giveBack(order.getId());
         for (var item : orderItems.findByOrderIdOrderById(order.getId())) {
             if (item.getProductId() != null) {
                 products.returnStock(item.getProductId(), item.getQuantity());
