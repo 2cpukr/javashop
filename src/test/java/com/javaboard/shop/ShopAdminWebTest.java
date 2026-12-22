@@ -65,13 +65,13 @@ class ShopAdminWebTest extends WebIntegrationTest {
     @Test
     void productsAreAddedWithPhotosAndAnEditorDescriptionThenHidden() throws Exception {
         var admin = superAdmin("shop-admin-products");
-        assertThat(page("/admin/shop-products", admin).body()).contains("상품 추가", "쇼핑몰", "/admin/shop-products/new");
-        assertThat(page("/admin/shop-products/new", admin).body()).contains("data-rich-editor", "사진 올리기", "/site-ui/editor");
+        assertThat(page("/shop-admin/shop-products", admin).body()).contains("상품 추가", "쇼핑몰", "/shop-admin/shop-products/new");
+        assertThat(page("/shop-admin/shop-products/new", admin).body()).contains("data-rich-editor", "사진 올리기", "/site-ui/editor");
 
         var photo = upload(admin, png(40, 30));
         var second = upload(admin, png(20, 20));
         var inBody = upload(admin, png(30, 10));
-        assertThat(uploadFile("/admin/shop-images", admin, PASSWORD, "bad.png", "image/png", new byte[]{1, 2, 3})
+        assertThat(uploadFile("/shop-admin/shop-images", admin, PASSWORD, "bad.png", "image/png", new byte[]{1, 2, 3})
                 .statusCode()).isEqualTo(400);
         var doc = """
                 {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"굵은 설명","marks":[{"type":"bold"}]}]},
@@ -90,7 +90,7 @@ class ShopAdminWebTest extends WebIntegrationTest {
         assertThat(stored.getDescription()).contains("굵은 설명").doesNotContain("<");
         var item = send(htmlRequest("/shop/items/" + id)).body();
         assertThat(item).contains("<strong>굵은 설명</strong>", "/shop-images/" + storedName(inBody),
-                "/shop-images/" + secondName, "/shop-images/" + storedName(photo)).doesNotContain("<script>zqshopscript", "/admin/shop-images");
+                "/shop-images/" + secondName, "/shop-images/" + storedName(photo)).doesNotContain("<script>zqshopscript", "/admin/shop-images", "/shop-admin/");
         assertThat(send(htmlRequest("/shop")).body()).contains("/shop-images/" + secondName);
         assertThat(send(request("/shop-images/" + secondName)).statusCode()).as("photos are public").isEqualTo(200);
         assertThat(send(request("/shop/api/v1/products/" + id)).body()).contains("\"photos\":[\"/shop-images/" + secondName);
@@ -120,15 +120,15 @@ class ShopAdminWebTest extends WebIntegrationTest {
                 second, inBody)).isZero();
         assertThat(send(htmlRequest("/shop/items/" + id)).statusCode()).isEqualTo(404);
 
-        var list = page("/admin/shop-products?q=" + URLEncoder.encode("관리 1U", StandardCharsets.UTF_8), admin);
+        var list = page("/shop-admin/shop-products?q=" + URLEncoder.encode("관리 1U", StandardCharsets.UTF_8), admin);
         assertThat(list.body()).contains("관리 1U 서버 (새)", "숨김", "품절");
-        assertThat(page("/admin/shop-products/" + id, admin).body()).contains("관리 1U 서버 (새)", "/admin/shop-images/" + photo);
+        assertThat(page("/shop-admin/shop-products/" + id, admin).body()).contains("관리 1U 서버 (새)", "/shop-admin/shop-images/" + photo);
         assertThat(auditCount("SHOP_PRODUCT_CREATE")).isPositive();
         assertThat(auditCount("SHOP_PRODUCT_UPDATE")).isPositive();
     }
 
     private long upload(String admin, byte[] png) throws Exception {
-        var answer = uploadFile("/admin/shop-images", admin, PASSWORD, "photo.png", "image/png", png);
+        var answer = uploadFile("/shop-admin/shop-images", admin, PASSWORD, "photo.png", "image/png", png);
         assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
         return ((Number) JsonPath.read(answer.body(), "$.id")).longValue();
     }
@@ -166,7 +166,7 @@ class ShopAdminWebTest extends WebIntegrationTest {
         assertThat(sendJson("DELETE", "/api/admin/shop/categories/" + parts, admin, PASSWORD, "").statusCode())
                 .isEqualTo(204);
         assertThat(categories.existsById(parts)).isFalse();
-        var page = page("/admin/shop-categories", admin);
+        var page = page("/shop-admin/shop-categories", admin);
         assertThat(page.body()).contains("관리 서버", "▲", "이름 바꾸기");
     }
 
@@ -174,7 +174,7 @@ class ShopAdminWebTest extends WebIntegrationTest {
     void aDepositIsConfirmedTheOrderMovesOnAndTheRecipientIsAudited() throws Exception {
         var admin = superAdmin("shop-admin-orders");
         var orderId = order("shop-admin-buyer", 2);
-        var page = page("/admin/shop-orders?status=AWAITING_DEPOSIT", admin);
+        var page = page("/shop-admin/shop-orders?status=AWAITING_DEPOSIT", admin);
         assertThat(page.body()).contains("관리입금자", "입금 확인", "100,000원").doesNotContain("서울시 관리로 1");
 
         var info = sendJson("POST", "/api/admin/shop/orders/" + orderId + "/info", admin, PASSWORD, "");
@@ -201,15 +201,28 @@ class ShopAdminWebTest extends WebIntegrationTest {
     }
 
     @Test
+    void theShopMenusOpenAtTheShopDoorOnly() throws Exception {
+        var admin = superAdmin("shop-admin-door");
+        var moved = page("/admin/shop-orders", admin);
+        assertThat(moved.statusCode()).isEqualTo(302);
+        assertThat(location(moved)).endsWith("/shop-admin/shop-orders");
+        assertThat(page("/shop-admin/shop-orders", admin).body()).contains("쇼핑몰 관리", "href=\"/shop-admin/shop-products\"",
+                "href=\"/admin/dashboard\"").doesNotContain("href=\"/admin/settings\"");
+        assertThat(page("/admin/dashboard", admin).body()).contains("href=\"/shop-admin/\"")
+                .doesNotContain("shop-orders");
+        assertThat(page("/shop-admin/settings", admin).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void readingTheOrdersIsNotEnoughToSeeTheRecipientAndMembersAreKeptOut() throws Exception {
         var reader = members().admin("shop-admin-reader", PASSWORD, AdminRole.ADMIN);
         aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "shop-orders", AclPermission.READ,
                 AclSubjectType.ADMIN, String.valueOf(reader.getId())));
         var orderId = order("shop-admin-buyer2", 1);
-        assertThat(page("/admin/shop-orders", "shop-admin-reader").statusCode()).isEqualTo(200);
+        assertThat(page("/shop-admin/shop-orders", "shop-admin-reader").statusCode()).isEqualTo(200);
         assertThat(sendJson("POST", "/api/admin/shop/orders/" + orderId + "/info", "shop-admin-reader", PASSWORD, "")
                 .statusCode()).isEqualTo(403);
-        assertThat(page("/admin/shop-products", "shop-admin-reader").statusCode()).isEqualTo(403);
+        assertThat(page("/shop-admin/shop-products", "shop-admin-reader").statusCode()).isEqualTo(403);
         assertThat(sendJson("PUT", "/api/admin/shop/settings", "shop-admin-buyer2", "Member!pass1",
                 "{\"name\":\"x\",\"depositDays\":3}").statusCode()).isIn(401, 403);
     }
@@ -228,7 +241,7 @@ class ShopAdminWebTest extends WebIntegrationTest {
         assertThat(settings.getInt(ShopSettings.DEPOSIT_DAYS, 0)).isEqualTo(5);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'SHOP_SETTINGS_UPDATE'"
                 + " AND detail LIKE '%관리은행%'", Integer.class)).isZero();
-        var page = page("/admin/shop-settings", admin);
+        var page = page("/shop-admin/shop-settings", admin);
         assertThat(page.body()).contains("관리은행 111-222", "입금 기한(일)");
         settings.set(ShopSettings.NAME, ShopSettings.DEFAULT_NAME);
         settings.set(ShopSettings.DEPOSIT_DAYS, String.valueOf(ShopSettings.DEFAULT_DEPOSIT_DAYS));
