@@ -1,0 +1,13 @@
+# Gradle & Build
+.gradle/
+build/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Local secrets / env (real values only here or in the server's environment)
+.env
+*.local
