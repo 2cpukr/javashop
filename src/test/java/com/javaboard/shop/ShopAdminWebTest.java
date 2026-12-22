@@ -21,7 +21,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.net.URLEncoder;
+import javax.imageio.ImageIO;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 
@@ -60,38 +63,88 @@ class ShopAdminWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void productsAreAddedChangedAndHiddenFromTheAdminScreen() throws Exception {
+    void productsAreAddedWithPhotosAndAnEditorDescriptionThenHidden() throws Exception {
         var admin = superAdmin("shop-admin-products");
-        var page = page("/admin/shop-products", admin);
-        assertThat(page.statusCode()).isEqualTo(200);
-        assertThat(page.body()).contains("상품 추가", "쇼핑몰", "/admin/shop-ui/products");
+        assertThat(page("/admin/shop-products", admin).body()).contains("상품 추가", "쇼핑몰", "/admin/shop-products/new");
+        assertThat(page("/admin/shop-products/new", admin).body()).contains("data-rich-editor", "사진 올리기", "/site-ui/editor");
 
+        var photo = upload(admin, png(40, 30));
+        var second = upload(admin, png(20, 20));
+        var inBody = upload(admin, png(30, 10));
+        assertThat(uploadFile("/admin/shop-images", admin, PASSWORD, "bad.png", "image/png", new byte[]{1, 2, 3})
+                .statusCode()).isEqualTo(400);
+        var doc = """
+                {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"굵은 설명","marks":[{"type":"bold"}]}]},
+                 {"type":"image","attrs":{"id":%d}},{"type":"script","content":[{"type":"text","text":"zqshopscript"}]}]}"""
+                .formatted(inBody).replace("\n", " ");
         var created = sendJson("POST", "/api/admin/shop/products", admin, PASSWORD, """
                 {"categoryId":%d,"name":"관리 1U 서버","price":900000,"shippingFee":0,"stock":2,
-                 "installAvailable":true,"installFee":50000,"visible":true,"description":"설명\\n둘째 줄"}"""
-                .formatted(servers.getId()));
+                 "installAvailable":true,"installFee":50000,"visible":true,"content":"굵은 설명",
+                 "contentDoc":%s,"photoIds":[%d,%d]}""".formatted(servers.getId(), jsonString(doc), second, photo));
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        Integer id = JsonPath.read(created.body(), "$.id");
+        Long id = ((Number) JsonPath.read(created.body(), "$.id")).longValue();
+
+        var stored = products.findById(id).orElseThrow();
+        var secondName = storedName(second);
+        assertThat(stored.getCoverImage()).as("the first photo is the cover").isEqualTo(secondName);
+        assertThat(stored.getDescription()).contains("굵은 설명").doesNotContain("<");
+        var item = send(htmlRequest("/shop/items/" + id)).body();
+        assertThat(item).contains("<strong>굵은 설명</strong>", "/shop-images/" + storedName(inBody),
+                "/shop-images/" + secondName, "/shop-images/" + storedName(photo)).doesNotContain("<script>zqshopscript", "/admin/shop-images");
+        assertThat(send(htmlRequest("/shop")).body()).contains("/shop-images/" + secondName);
+        assertThat(send(request("/shop-images/" + secondName)).statusCode()).as("photos are public").isEqualTo(200);
+        assertThat(send(request("/shop/api/v1/products/" + id)).body()).contains("\"photos\":[\"/shop-images/" + secondName);
 
         var noFee = sendJson("PUT", "/api/admin/shop/products/" + id, admin, PASSWORD, """
                 {"name":"관리 1U 서버","price":900000,"installAvailable":true,"visible":true}""");
         assertThat(noFee.statusCode()).isEqualTo(400);
         assertThat(noFee.body()).contains("설치비를 입력해 주세요.");
 
+        // Dropping a photo and the description image deletes them; the other product's image cannot be taken.
+        var other = products.save(new ShopProduct(servers.getId(), "남의 상품", "", 1000, 0, 1));
+        var othersImage = upload(admin, png(5, 5));
+        jdbcTemplate.update("UPDATE shop_images SET product_id = ? WHERE id = ?", other.getId(), othersImage);
+        assertThat(sendJson("PUT", "/api/admin/shop/products/" + id, admin, PASSWORD, """
+                {"name":"관리 1U 서버","price":900000,"installAvailable":false,"visible":true,"photoIds":[%d]}"""
+                .formatted(othersImage)).statusCode()).isEqualTo(400);
         var hidden = sendJson("PUT", "/api/admin/shop/products/" + id, admin, PASSWORD, """
                 {"categoryId":%d,"name":"관리 1U 서버 (새)","price":950000,"stock":0,"installAvailable":false,
-                 "visible":false,"description":"바뀜"}""".formatted(servers.getId()));
+                 "visible":false,"content":"바뀜","photoIds":[%d]}""".formatted(servers.getId(), photo));
         assertThat(hidden.statusCode()).as(hidden.body()).isEqualTo(200);
-        var product = products.findById(id.longValue()).orElseThrow();
+        var product = products.findById(id).orElseThrow();
         assertThat(product.getName()).isEqualTo("관리 1U 서버 (새)");
         assertThat(product.isVisible()).isFalse();
-        assertThat(product.isInstallAvailable()).isFalse();
+        assertThat(product.getDescriptionDoc()).isNull();
+        assertThat(product.getCoverImage()).isEqualTo(storedName(photo));
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_images WHERE id IN (?, ?)", Integer.class,
+                second, inBody)).isZero();
         assertThat(send(htmlRequest("/shop/items/" + id)).statusCode()).isEqualTo(404);
 
         var list = page("/admin/shop-products?q=" + URLEncoder.encode("관리 1U", StandardCharsets.UTF_8), admin);
         assertThat(list.body()).contains("관리 1U 서버 (새)", "숨김", "품절");
+        assertThat(page("/admin/shop-products/" + id, admin).body()).contains("관리 1U 서버 (새)", "/admin/shop-images/" + photo);
         assertThat(auditCount("SHOP_PRODUCT_CREATE")).isPositive();
         assertThat(auditCount("SHOP_PRODUCT_UPDATE")).isPositive();
+    }
+
+    private long upload(String admin, byte[] png) throws Exception {
+        var answer = uploadFile("/admin/shop-images", admin, PASSWORD, "photo.png", "image/png", png);
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        return ((Number) JsonPath.read(answer.body(), "$.id")).longValue();
+    }
+
+    private String storedName(long imageId) {
+        return jdbcTemplate.queryForObject("SELECT stored_name FROM shop_images WHERE id = ?", String.class, imageId);
+    }
+
+    private static byte[] png(int width, int height) throws Exception {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out);
+        return out.toByteArray();
+    }
+
+    private static String jsonString(String text) {
+        return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\"";
     }
 
     @Test

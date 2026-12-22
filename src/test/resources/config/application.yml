@@ -36,3 +36,6 @@ javaboard:
   security:
     audit:
       max-failures-per-ip-per-minute: 100000
+javashop:
+  image:
+    upload-dir: ${java.io.tmpdir}/javashop-test-images-${random.uuid}

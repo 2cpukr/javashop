@@ -1,5 +1,7 @@
 package com.javaboard.shop.controller;
 
+import com.javaboard.shop.service.ShopImageStore;
+
 import com.javaboard.security.SitePublicPages;
 import org.springframework.stereotype.Component;
 
@@ -11,6 +13,6 @@ public class ShopPublicPages implements SitePublicPages {
 
     @Override
     public List<String> paths() {
-        return List.of(ShopPageController.HOME, "/shop/items/*", ShopCatalogApiController.BASE + "/**");
+        return List.of(ShopPageController.HOME, "/shop/items/*", ShopImageStore.URL_PREFIX + "*", ShopCatalogApiController.BASE + "/**");
     }
 }

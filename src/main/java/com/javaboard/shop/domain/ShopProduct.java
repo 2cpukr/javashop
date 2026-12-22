@@ -33,6 +33,14 @@ public class ShopProduct {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
+    /** The web editor's document (Tiptap JSON), or null for a plain text description. */
+    @Column(name = "description_doc", columnDefinition = "TEXT")
+    private String descriptionDoc;
+
+    /** The stored name of the first photo, shown on lists and in the cart; null without photos. */
+    @Column(name = "cover_image", length = 60)
+    private String coverImage;
+
     @Column(nullable = false)
     private long price;
 
@@ -90,6 +98,14 @@ public class ShopProduct {
         this.stock = stock;
     }
 
+    /** The description written in the web editor: its document and its plain text (search, the app, the cart). */
+    public void describe(String doc, String text) {
+        this.descriptionDoc = doc;
+        this.description = text;
+    }
+
+    public void setCoverImage(String coverImage) { this.coverImage = coverImage; }
+
     /** Offers installation for the given fee, or none with {@code null}. */
     public void offerInstallation(Long fee) {
         this.installAvailable = fee != null;
@@ -102,6 +118,8 @@ public class ShopProduct {
     public Long getCategoryId() { return categoryId; }
     public String getName() { return name; }
     public String getDescription() { return description; }
+    public String getDescriptionDoc() { return descriptionDoc; }
+    public String getCoverImage() { return coverImage; }
     public long getPrice() { return price; }
     public long getShippingFee() { return shippingFee; }
     public int getStock() { return stock; }

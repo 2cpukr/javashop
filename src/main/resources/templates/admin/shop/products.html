@@ -3,9 +3,7 @@
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'shop-products')}">
 <head>
     <title th:text="'상품 | ' + ${@generalSiteSettings.title()}">상품 | Javaboard</title>
-    <th:block th:fragment="assets">
-        <script defer th:src="@{/admin/shop-ui/products.js}"></script>
-    </th:block>
+    <th:block th:fragment="assets"></th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
@@ -15,11 +13,11 @@
                 <h1 class="admin-title">상품</h1>
                 <p class="mt-1 text-sm text-slate-500">쇼핑몰에서 파는 상품입니다. 팔지 않을 상품은 지우지 않고 "숨김"으로 바꿉니다(지난 주문은 그대로 남습니다).</p>
             </div>
-            <button data-manage type="button" id="open-create"
+            <a data-manage id="open-create" th:href="@{/admin/shop-products/new}"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
                 <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 상품 추가
-            </button>
+            </a>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -74,9 +72,8 @@
                             <span th:unless="${product.visible()}" class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200">숨김</span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
-                            <button data-manage type="button"
-                                    class="edit-product inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${product.id()}">수정</button>
+                            <a th:href="@{/admin/shop-products/{id}(id=${product.id()})}"
+                               class="edit-product inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">수정</a>
                         </td>
                     </tr>
                     <tr th:if="${products.isEmpty()}">
@@ -91,62 +88,6 @@
         </section>
     </div>
 
-    <dialog id="product-dialog" aria-labelledby="product-title" class="w-full max-w-lg admin-dialog">
-        <form id="product-form" method="dialog" novalidate class="p-6">
-            <h2 id="product-title" class="text-lg font-semibold text-slate-900">상품 추가</h2>
-            <div th:replace="~{admin/dialogs :: errors('product-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">분류</span>
-                    <select name="categoryId" class="admin-input">
-                        <option value="">분류 없음</option>
-                        <option th:each="category : ${categories}" th:value="${category.id()}" th:text="${category.name()}">서버</option>
-                    </select>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required maxlength="200" autocomplete="off" class="admin-input">
-                </label>
-                <div class="flex gap-3">
-                    <label class="block flex-1">
-                        <span class="text-sm font-medium text-slate-700">가격(원)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="price" type="number" min="0" step="1" required inputmode="numeric" class="admin-input">
-                    </label>
-                    <label class="block flex-1">
-                        <span class="text-sm font-medium text-slate-700">배송비(원)</span>
-                        <input name="shippingFee" type="number" min="0" step="1" inputmode="numeric" class="admin-input">
-                    </label>
-                    <label class="block flex-1">
-                        <span class="text-sm font-medium text-slate-700">재고</span>
-                        <input name="stock" type="number" min="0" step="1" inputmode="numeric" class="admin-input">
-                    </label>
-                </div>
-                <div class="flex items-end gap-3">
-                    <label class="flex flex-1 items-center gap-2 pb-2 text-sm text-slate-700">
-                        <input name="installAvailable" type="checkbox" class="admin-checkbox">
-                        설치까지 고를 수 있음
-                    </label>
-                    <label class="block flex-1">
-                        <span class="text-sm font-medium text-slate-700">설치비(원)</span>
-                        <input name="installFee" type="number" min="0" step="1" inputmode="numeric" class="admin-input">
-                    </label>
-                </div>
-                <fieldset>
-                    <legend class="text-sm font-medium text-slate-700">보임</legend>
-                    <div class="mt-1 flex gap-4 text-sm text-slate-700">
-                        <label class="flex items-center gap-2"><input type="radio" name="visible" value="true" checked> 보임</label>
-                        <label class="flex items-center gap-2"><input type="radio" name="visible" value="false"> 숨김</label>
-                    </div>
-                </fieldset>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">설명</span>
-                    <textarea name="description" rows="6" maxlength="20000" class="admin-input"></textarea>
-                    <span class="mt-1 block text-xs text-slate-500">글자만 들어갑니다. 사진과 꾸밈(웹편집기)은 다음에 더합니다.</span>
-                </label>
-            </div>
-            <div th:replace="~{admin/dialogs :: requiredActions('product-submit', '저장')}"></div>
-        </form>
-    </dialog>
 </main>
 </body>
 </html>

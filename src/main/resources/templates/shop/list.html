@@ -12,7 +12,8 @@
     <ul class="shop-grid" th:unless="${products.empty}">
         <li th:each="item : ${products.content}" class="shop-card" th:classappend="${item.soldOut()} ? 'soldout'">
             <a th:href="@{/shop/items/{id}(id=${item.id()})}">
-                <div class="shop-photo" aria-hidden="true"></div>
+                <img th:if="${item.photo()}" class="shop-photo" th:src="@{${item.photo()}}" alt="" loading="lazy">
+                <div th:unless="${item.photo()}" class="shop-photo" aria-hidden="true"></div>
                 <div class="shop-card-body">
                     <div class="shop-name" th:text="${item.name()}">상품</div>
                     <div class="shop-price" th:text="${item.soldOut()} ? '품절' : ${#numbers.formatInteger(item.price(), 1, 'COMMA')} + '원'">0원</div>

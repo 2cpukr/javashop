@@ -24,6 +24,10 @@ h1,h2{margin:0}
 .shop-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .shop-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
 .shop-photo{aspect-ratio:1/1;background:linear-gradient(135deg,#dbe4f0,#eef2f7)}
+img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;background:#fff}
+.shop-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.shop-thumbs img{width:64px;height:64px;object-fit:contain;border:1px solid #e2e8f0;border-radius:6px;background:#fff}
+.shop-text{white-space:pre-line}
 .shop-card-body{padding:10px 12px}
 .shop-name{font-size:13.5px;line-height:1.4;height:38px;overflow:hidden}
 .shop-price{font-weight:800;font-size:16px;margin-top:6px}

@@ -1,8 +1,17 @@
 package com.javaboard.shop.dto;
 
+import com.javaboard.shop.service.ShopImageStore;
+
 /** A cart line with what the cart and the order need of its product. */
 public record CartLine(Long id, Long productId, String name, long price, boolean install, long installFee, int quantity,
-                       long shippingFee, int stock, boolean available) {
+                       long shippingFee, int stock, boolean available, String photo) {
+
+    /** From a query: {@code coverImage} is the product's first photo's stored name (null without photos). */
+    public CartLine(Long id, Long productId, String name, long price, boolean install, long installFee, int quantity,
+                    long shippingFee, int stock, boolean available, String coverImage, boolean fromQuery) {
+        this(id, productId, name, price, install, installFee, quantity, shippingFee, stock, available,
+                ShopImageStore.url(coverImage));
+    }
 
     public long goods() {
         return price * quantity;
