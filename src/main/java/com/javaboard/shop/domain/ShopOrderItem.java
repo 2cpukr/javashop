@@ -37,6 +37,10 @@ public class ShopOrderItem {
     @Column(nullable = false)
     private int quantity;
 
+    /** The shipment it went in (null: not sent yet). */
+    @Column(name = "shipment_id")
+    private Long shipmentId;
+
     protected ShopOrderItem() {
     }
 
@@ -51,6 +55,21 @@ public class ShopOrderItem {
         this.quantity = quantity;
     }
 
+    public void sendIn(Long shipmentId) {
+        this.shipmentId = shipmentId;
+    }
+
+    /** Whether it still waits to be sent by a carrier (installed products go with the installation visit). */
+    public boolean unsent() {
+        return !install && shipmentId == null;
+    }
+
+    /** "SSD 1TB × 2". */
+    public String label() {
+        return productName + " × " + quantity;
+    }
+
+    public Long getShipmentId() { return shipmentId; }
     public Long getId() { return id; }
     public Long getOrderId() { return orderId; }
     public Long getProductId() { return productId; }

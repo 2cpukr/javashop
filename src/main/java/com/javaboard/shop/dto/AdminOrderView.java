@@ -13,18 +13,23 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                              String phone, String postcode, String address1, String address2, LocalDate installDate,
                              String installRequest, long goodsTotal, long installTotal, long shippingTotal,
                              long extraShipping, String extraShippingRegion, long discountTotal, long total,
-                             List<Line> items) {
+                             List<Line> items, boolean deliverable, boolean installation, Delivery delivery,
+                             List<OrderEventLine> history) {
 
-    public record Line(String productName, long price, boolean install, long installFee, int quantity) {
+    /** A product of the order; {@code unsent}: no parcel yet and not installed (the 발송 추가 dialog offers it). */
+    public record Line(Long id, String productName, long price, boolean install, long installFee, int quantity,
+                       Long shipmentId, boolean unsent) {
     }
 
-    public static AdminOrderView of(ShopOrder order, List<ShopOrderItem> items) {
+    public static AdminOrderView of(ShopOrder order, List<ShopOrderItem> items, Delivery delivery,
+                                    List<OrderEventLine> history) {
         return new AdminOrderView(order.getId(), order.getStatus().name(), order.getStatus().label(),
                 order.getDepositorName(), order.getRecipientName(), order.getPhone(), order.getPostcode(),
                 order.getAddress1(), order.getAddress2(), order.getInstallDate(), order.getInstallRequest(),
                 order.getGoodsTotal(), order.getInstallTotal(), order.getShippingTotal(), order.getExtraShipping(),
                 order.getExtraShippingRegion(), order.getDiscountTotal(), order.getTotal(),
-                items.stream().map(item -> new Line(item.getProductName(), item.getUnitPrice(), item.isInstall(),
-                        item.getInstallFee(), item.getQuantity())).toList());
+                items.stream().map(item -> new Line(item.getId(), item.getProductName(), item.getUnitPrice(),
+                        item.isInstall(), item.getInstallFee(), item.getQuantity(), item.getShipmentId(), item.unsent()))
+                        .toList(), order.deliverable(), order.hasInstallation(), delivery, history);
     }
 }

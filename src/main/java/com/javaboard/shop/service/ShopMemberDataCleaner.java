@@ -7,6 +7,7 @@ import com.javaboard.shop.domain.ShopConsent;
 import com.javaboard.shop.domain.ShopCoupon;
 import com.javaboard.shop.domain.ShopMemberCoupon;
 import com.javaboard.shop.domain.ShopOrder;
+import com.javaboard.shop.domain.ShopOrderEvent;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +31,7 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
     @Override
     public List<Class<?>> entities() {
         return List.of(ShopCartItem.class, ShopAddress.class, ShopConsent.class, ShopMemberCoupon.class,
-                ShopCoupon.class, ShopOrder.class);
+                ShopCoupon.class, ShopOrder.class, ShopOrderEvent.class);
     }
 
     @Override
@@ -40,7 +41,8 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
                 "delete from ShopAddress a where a.userId = :id",
                 "delete from ShopConsent c where c.userId = :id",
                 "delete from ShopMemberCoupon c where c.userId = :id",
-                "update ShopOrder o set o.userId = null where o.userId = :id");
+                "update ShopOrder o set o.userId = null where o.userId = :id",
+                "update ShopOrderEvent e set e.actorId = null where e.actorId = :id");
         // A coupon issued to them alone: deleted, and no longer pointing at the account (a coupon without a member
         // would otherwise be one for every member, so it is deleted first).
         entityManager.createQuery("update ShopCoupon c set c.deletedAt = :now, c.userId = null where c.userId = :id")

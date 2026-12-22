@@ -16,6 +16,42 @@
         <p th:text="'입금자 이름: ' + ${order.depositorName}">입금자</p>
         <p th:text="'입금 기한: ' + ${@displayTime.format(order.depositDueAt)} + '까지 (지나면 주문이 저절로 취소됩니다)'">기한</p>
     </section>
+    <section class="shop-box" th:unless="${tracking.steps().isEmpty()}">
+        <h2>진행</h2>
+        <ol class="shop-steps">
+            <li th:each="step : ${tracking.steps()}" th:text="${step.label()}"
+                th:classappend="${step.current()} ? 'now' : (${step.done()} ? 'done' : '')"
+                th:attr="aria-current=${step.current()} ? 'step' : null">주문</li>
+        </ol>
+    </section>
+    <section class="shop-box" th:with="delivery=${tracking.delivery()}"
+             th:if="${!tracking.delivery().parcels().isEmpty() or (tracking.delivery().visit() != null and tracking.delivery().visit().day() != null)}">
+        <h2>배송·설치</h2>
+        <div class="shop-track" th:each="parcel : ${delivery.parcels()}">
+            <div>
+                <b th:text="${parcel.carrier()} + ' ' + ${parcel.invoice()}">택배</b>
+                <span class="shop-muted" th:text="${#strings.listJoin(parcel.items(), ', ')}">상품</span>
+            </div>
+            <div class="shop-track-end">
+                <span th:text="${parcel.delivered()} ? '배송 완료' : '배송 중'">배송 중</span>
+                <a th:if="${parcel.trackingLink() != null}" class="shop-btn small" th:href="${parcel.trackingLink()}"
+                   target="_blank" rel="noopener noreferrer">배송 조회 ↗</a>
+            </div>
+        </div>
+        <div class="shop-track" th:if="${delivery.visit() != null and delivery.visit().day() != null}" th:with="visit=${delivery.visit()}">
+            <div>
+                <b>설치 기사 방문</b>
+                <span class="shop-muted" th:text="${#strings.listJoin(visit.items(), ', ')} + (${visit.technician() != null} ? ' · 기사 ' + ${visit.technician()} : '')">상품</span>
+            </div>
+            <div class="shop-track-end">
+                <span th:text="${visit.installed()} ? '설치 완료' : ${visit.day().monthValue} + '월 ' + ${visit.day().dayOfMonth} + '일' + (${visit.time() != null} ? ' ' + ${visit.time()} : '')">날짜</span>
+            </div>
+        </div>
+        <div class="shop-track" th:unless="${delivery.unsent().isEmpty()}">
+            <div><b>보낼 준비 중</b><span class="shop-muted" th:text="${#strings.listJoin(delivery.unsent(), ', ')}">상품</span></div>
+            <div class="shop-track-end"><span>준비</span></div>
+        </div>
+    </section>
     <section class="shop-box">
         <h2>주문 상품</h2>
         <div class="shop-sum-row" th:each="item : ${view.items()}">
@@ -26,6 +62,15 @@
         <div class="shop-sum-row" th:if="${order.extraShipping > 0}"><span th:text="'추가 배송비' + (${order.extraShippingRegion} == null ? '' : ' (' + ${order.extraShippingRegion} + ')')">추가 배송비</span><span th:text="${#numbers.formatInteger(order.extraShipping, 1, 'COMMA')} + '원'">0원</span></div>
         <div class="shop-sum-row minus" th:if="${order.discountTotal > 0}"><span>쿠폰 할인</span><span th:text="'-' + ${#numbers.formatInteger(order.discountTotal, 1, 'COMMA')} + '원'">-0원</span></div>
         <div class="shop-sum-row total"><span>결제 금액</span><span th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</span></div>
+    </section>
+    <section class="shop-box" th:unless="${tracking.history().isEmpty()}">
+        <h2>상태 기록</h2>
+        <ul class="shop-history">
+            <li th:each="line : ${tracking.history()}">
+                <span class="shop-muted" th:text="${@displayTime.formatMinutes(line.at())}">시각</span>
+                <span th:text="${line.text()}">기록</span>
+            </li>
+        </ul>
     </section>
     <section class="shop-box">
         <h2>받는 분</h2>

@@ -24,7 +24,16 @@ public enum ShopAuditAction implements AuditActionType {
     SHOP_SHIPPING_REGION_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/shipping-regions", "SHOP_SHIPPING_REGION"),
     SHOP_SHIPPING_REGION_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/shipping-regions/{id}", "SHOP_SHIPPING_REGION"),
     SHOP_SHIPPING_REGION_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/shipping-regions/{id}", "SHOP_SHIPPING_REGION"),
-    SHOP_COUPON_TAKE(AuditLogKind.MEMBER, "POST", "/shop/coupons/{id}/take", "SHOP_COUPON");
+    SHOP_COUPON_TAKE(AuditLogKind.MEMBER, "POST", "/shop/coupons/{id}/take", "SHOP_COUPON"),
+    SHOP_SHIPMENT_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/shipments", "SHOP_ORDER"),
+    SHOP_SHIPMENT_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/orders/{id}/shipments/{shipmentId}", "SHOP_ORDER"),
+    SHOP_SHIPMENT_DELIVERED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/shipments/{shipmentId}/delivered", "SHOP_ORDER"),
+    SHOP_INSTALL_VISIT(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/orders/{id}/visit", "SHOP_ORDER"),
+    SHOP_INSTALL_DONE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/installed", "SHOP_ORDER"),
+    SHOP_CARRIER_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/carriers", "SHOP_CARRIER"),
+    SHOP_CARRIER_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
+    SHOP_CARRIER_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/carriers/{id}/place", "SHOP_CARRIER"),
+    SHOP_CARRIER_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER");
 
     private final AuditLogKind kind;
     private final String httpMethod;

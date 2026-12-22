@@ -1,69 +1,274 @@
 "use strict";
 
-// The shop's orders screen: "보기" (the recipient, audited), the next step (입금 확인 and on) and cancelling.
+// The shop's orders screen: "보기" (the recipient, audited) with sending (parcels, the installation visit, history),
+// the next step (입금 확인 and on) and cancelling.
 const request = window.adminApi.client("../api/admin/shop/orders");
 
 const infoDialog = document.querySelector("#info-dialog");
 const infoErrors = document.querySelector("#info-errors");
 const infoFields = document.querySelector("#info-fields");
 const infoItems = document.querySelector("#info-items");
+const deliveryBox = document.querySelector("#delivery-box");
+const deliveryList = document.querySelector("#delivery-list");
+const historyList = document.querySelector("#history-list");
+const shipmentDialog = document.querySelector("#shipment-dialog");
+const shipmentForm = shipmentDialog.querySelector("form");
+const visitDialog = document.querySelector("#visit-dialog");
+const visitForm = visitDialog.querySelector("form");
 const won = value => `${Number(value).toLocaleString("ko-KR")}원`;
+const button = "rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50";
+let current = null;
+let changed = false;
+
+function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) {
+        node.className = className;
+    }
+    if (text !== undefined) {
+        node.textContent = text;
+    }
+    return node;
+}
 
 function field(label, value) {
-    const row = document.createElement("div");
-    row.className = "flex gap-3";
-    const term = document.createElement("dt");
-    term.className = "w-32 shrink-0 text-slate-500";
-    term.textContent = label;
-    const detail = document.createElement("dd");
-    detail.className = "flex-1 text-slate-900";
-    detail.textContent = value ?? "-";
-    row.append(term, detail);
+    const row = element("div", "flex gap-3");
+    row.append(element("dt", "w-32 shrink-0 text-slate-500", label), element("dd", "flex-1 text-slate-900", value ?? "-"));
     infoFields.append(row);
 }
 
-for (const button of document.querySelectorAll(".order-info")) {
-    button.addEventListener("click", async () => {
-        infoFields.replaceChildren();
-        infoItems.replaceChildren();
-        infoErrors.hidden = true;
-        document.querySelector("#info-title").textContent = `주문 ${button.dataset.id}`;
-        infoDialog.showModal();
+function badge(text, tone) {
+    return element("span", `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tone}`, text);
+}
+
+// A row of the 배송·설치 box: a title, what is in it, a badge and its buttons.
+function deliveryRow(title, detail, state, buttons) {
+    const row = element("li", "flex flex-wrap items-center justify-between gap-3 px-4 py-3");
+    const text = element("div", "min-w-0 flex-1");
+    text.append(element("div", "font-medium text-slate-900", title), element("div", "text-slate-500", detail));
+    const end = element("div", "flex items-center gap-2");
+    end.append(state, ...buttons);
+    row.append(text, end);
+    deliveryList.append(row);
+}
+
+function action(label, run) {
+    const node = element("button", button, label);
+    node.type = "button";
+    node.addEventListener("click", async () => {
+        node.disabled = true;
         try {
-            const order = await request(`${encodeURIComponent(button.dataset.id)}/info`, { method: "POST" });
-            field("상태", order.statusLabel);
-            field("입금자명", order.depositorName);
-            field("받는 분", order.recipientName);
-            field("연락처", order.phone);
-            field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
-            if (order.installDate) {
-                field("설치 희망일", order.installDate);
-                field("설치 요청", order.installRequest);
-            }
-            const parts = [`상품 ${won(order.goodsTotal)}`, `설치 ${won(order.installTotal)}`, `배송 ${won(order.shippingTotal)}`];
-            if (order.extraShipping > 0) {
-                parts.push(`추가 배송 ${won(order.extraShipping)}(${order.extraShippingRegion ?? ""})`);
-            }
-            if (order.discountTotal > 0) {
-                parts.push(`쿠폰 -${won(order.discountTotal)}`);
-            }
-            field("합계", `${won(order.total)} (${parts.join(" · ")})`);
-            for (const item of order.items) {
-                const line = document.createElement("li");
-                line.className = "flex justify-between gap-3 py-2";
-                const name = document.createElement("span");
-                name.textContent = `${item.productName}${item.install ? " (설치까지)" : ""} × ${item.quantity}`;
-                const price = document.createElement("span");
-                price.className = "tabular-nums";
-                price.textContent = won((item.price + item.installFee) * item.quantity);
-                line.append(name, price);
-                infoItems.append(line);
-            }
+            await run();
+            changed = true;
+            await load();
         } catch (error) {
             window.adminApi.showErrors(infoErrors, error);
+            node.disabled = false;
         }
     });
+    return node;
 }
+
+function showDelivery(order) {
+    deliveryList.replaceChildren();
+    const delivery = order.delivery;
+    deliveryBox.hidden = !(order.deliverable || delivery.parcels.length || delivery.visit);
+    document.querySelector("#open-shipment").hidden = !order.deliverable || delivery.unsent.length === 0;
+    document.querySelector("#open-visit").hidden = !order.deliverable || !delivery.visit;
+    document.querySelector("#info-partial").hidden = !(delivery.parcels.length && delivery.unsent.length);
+    delivery.parcels.forEach((parcel, index) => {
+        const buttons = [];
+        if (parcel.trackingLink) {
+            const link = element("a", button, "조회 ↗");
+            link.href = parcel.trackingLink;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            buttons.push(link);
+        }
+        if (order.deliverable && !parcel.delivered) {
+            buttons.push(action("배송 완료", () => request(`${current}/shipments/${parcel.id}/delivered`, { method: "POST" })));
+        }
+        if (order.deliverable) {
+            const edit = element("button", button, "고치기");
+            edit.type = "button";
+            edit.addEventListener("click", () => openShipment(order, parcel));
+            buttons.push(edit);
+        }
+        deliveryRow(`발송 ${index + 1} · ${parcel.carrier} ${parcel.invoice}`, parcel.items.join(", "),
+            parcel.delivered ? badge("배송 완료", "bg-slate-100 text-slate-600 ring-slate-200")
+                : badge("배송 중", "bg-sky-50 text-sky-700 ring-sky-200"), buttons);
+    });
+    const visit = delivery.visit;
+    if (visit && visit.day) {
+        const buttons = [];
+        if (order.deliverable && !visit.installed) {
+            buttons.push(action("설치 완료", () => request(`${current}/installed`, { method: "POST" })));
+        }
+        const when = `${visit.day.slice(5)}${visit.time ? ` ${visit.time}` : ""}`;
+        deliveryRow(`설치 · ${when}${visit.technician ? ` · 기사 ${visit.technician}` : ""}`, visit.items.join(", "),
+            visit.installed ? badge("설치 완료", "bg-slate-100 text-slate-600 ring-slate-200")
+                : badge("방문 예정", "bg-violet-50 text-violet-700 ring-violet-200"), buttons);
+    }
+    if (delivery.unsent.length) {
+        deliveryRow("아직 안 보냄", delivery.unsent.join(", "), badge("준비", "bg-slate-100 text-slate-600 ring-slate-200"), []);
+    }
+}
+
+function showHistory(order) {
+    historyList.replaceChildren();
+    for (const line of order.history) {
+        const row = element("li", "flex gap-3");
+        row.append(element("span", "w-32 shrink-0 tabular-nums text-slate-500", line.when), element("span", "flex-1 text-slate-900", line.text), element("span", "text-slate-500", line.by ?? ""));
+        historyList.append(row);
+    }
+}
+
+async function load() {
+    infoFields.replaceChildren();
+    infoItems.replaceChildren();
+    infoErrors.hidden = true;
+    try {
+        const order = await request(`${encodeURIComponent(current)}/info`, { method: "POST" });
+        infoDialog.order = order;
+        document.querySelector("#info-status").textContent = order.statusLabel;
+        field("입금자명", order.depositorName);
+        field("받는 분", order.recipientName);
+        field("연락처", order.phone);
+        field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
+        if (order.installDate) {
+            field("설치 희망일", order.installDate);
+            field("설치 요청", order.installRequest);
+        }
+        const parts = [`상품 ${won(order.goodsTotal)}`, `설치 ${won(order.installTotal)}`, `배송 ${won(order.shippingTotal)}`];
+        if (order.extraShipping > 0) {
+            parts.push(`추가 배송 ${won(order.extraShipping)}(${order.extraShippingRegion ?? ""})`);
+        }
+        if (order.discountTotal > 0) {
+            parts.push(`쿠폰 -${won(order.discountTotal)}`);
+        }
+        field("합계", `${won(order.total)} (${parts.join(" · ")})`);
+        for (const item of order.items) {
+            const line = element("li", "flex justify-between gap-3 py-2");
+            line.append(element("span", "", `${item.productName}${item.install ? " (설치까지)" : ""} × ${item.quantity}`),
+                element("span", "tabular-nums", won((item.price + item.installFee) * item.quantity)));
+            infoItems.append(line);
+        }
+        showDelivery(order);
+        showHistory(order);
+    } catch (error) {
+        window.adminApi.showErrors(infoErrors, error);
+    }
+}
+
+for (const row of document.querySelectorAll(".order-info")) {
+    row.addEventListener("click", () => {
+        current = row.dataset.id;
+        changed = false;
+        document.querySelector("#info-title").textContent = `주문 ${current}`;
+        document.querySelector("#info-status").textContent = "";
+        deliveryBox.hidden = true;
+        historyList.replaceChildren();
+        infoDialog.showModal();
+        load();
+    });
+}
+
+// The list shows the old state until the page is read again.
+infoDialog.addEventListener("close", () => {
+    if (changed) {
+        window.location.reload();
+    }
+});
+
+let editing = null;
+
+function openShipment(order, parcel) {
+    editing = parcel ?? null;
+    shipmentForm.reset();
+    document.querySelector("#shipment-errors").hidden = true;
+    document.querySelector("#shipment-title").textContent = parcel ? `발송 고치기 · 주문 ${order.id}` : `발송 추가 · 주문 ${order.id}`;
+    const box = document.querySelector("#shipment-items");
+    box.replaceChildren();
+    for (const item of order.items.filter(one => !one.install && (one.unsent || (parcel && parcel.itemIds.includes(one.id))))) {
+        const label = element("label", "flex items-center gap-2");
+        const check = element("input", "h-4 w-4 rounded border-slate-300 text-indigo-600");
+        check.type = "checkbox";
+        check.name = "itemIds";
+        check.value = item.id;
+        check.checked = parcel ? parcel.itemIds.includes(item.id) : order.items.filter(one => one.unsent).length === 1;
+        label.append(check, element("span", "", `${item.productName} × ${item.quantity}`));
+        box.append(label);
+    }
+    const installed = order.items.filter(one => one.install).map(one => one.productName);
+    const note = document.querySelector("#shipment-install-note");
+    note.hidden = installed.length === 0;
+    note.textContent = `설치 상품(${installed.join(", ")})은 "설치 일정"에서 정해요.`;
+    if (parcel) {
+        const carrier = [...shipmentForm.elements.carrierId.options].find(option => option.textContent === parcel.carrier);
+        if (carrier) {
+            shipmentForm.elements.carrierId.value = carrier.value;
+        }
+        shipmentForm.elements.invoice.value = parcel.invoice;
+    }
+    shipmentDialog.showModal();
+}
+
+document.querySelector("#open-shipment").addEventListener("click", () => openShipment(infoDialog.order, null));
+
+shipmentForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submit = document.querySelector("#shipment-submit");
+    submit.disabled = true;
+    try {
+        const body = {
+            carrierId: Number(shipmentForm.elements.carrierId.value) || null,
+            invoice: shipmentForm.elements.invoice.value.trim(),
+            itemIds: [...shipmentForm.querySelectorAll("input[name=itemIds]:checked")].map(check => Number(check.value))
+        };
+        await request(editing ? `${current}/shipments/${editing.id}` : `${current}/shipments`,
+            { method: editing ? "PUT" : "POST", json: body });
+        shipmentDialog.close();
+        changed = true;
+        await load();
+    } catch (error) {
+        window.adminApi.showErrors(document.querySelector("#shipment-errors"), error,
+            { carrierId: "택배사", invoice: "송장 번호", itemIds: "보내는 상품" });
+    } finally {
+        submit.disabled = false;
+    }
+});
+
+document.querySelector("#open-visit").addEventListener("click", () => {
+    const order = infoDialog.order;
+    visitForm.reset();
+    document.querySelector("#visit-errors").hidden = true;
+    document.querySelector("#visit-wish").textContent = order.installDate
+        ? `회원이 고른 설치 희망일: ${order.installDate}${order.installRequest ? ` · ${order.installRequest}` : ""}` : "";
+    const visit = order.delivery.visit;
+    visitForm.elements.day.value = visit?.day ?? order.installDate ?? "";
+    visitForm.elements.time.value = visit?.time ?? "";
+    visitForm.elements.technician.value = visit?.technician ?? "";
+    visitDialog.showModal();
+});
+
+visitForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submit = document.querySelector("#visit-submit");
+    submit.disabled = true;
+    try {
+        await request(`${current}/visit`, {
+            method: "PUT",
+            json: { day: visitForm.elements.day.value || null, time: visitForm.elements.time.value, technician: visitForm.elements.technician.value }
+        });
+        visitDialog.close();
+        changed = true;
+        await load();
+    } catch (error) {
+        window.adminApi.showErrors(document.querySelector("#visit-errors"), error, { day: "방문 날짜", time: "시간", technician: "기사 이름" });
+    } finally {
+        submit.disabled = false;
+    }
+});
 
 window.adminDialogs.confirmEach({
     buttons: ".order-next",

@@ -117,6 +117,49 @@
                 </table>
             </div>
         </section>
+
+        <section class="admin-card" aria-labelledby="carriers-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                    <h2 id="carriers-title" class="text-base font-semibold text-slate-900">택배사</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">발송 추가 때 고르는 목록이에요. 조회 주소의 {송장} 자리에 송장 번호가 들어가요. 처음에는 큰 택배사 다섯 곳이 들어 있어요.</p>
+                </div>
+                <button data-manage type="button" id="open-carrier"
+                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">택배사 추가</button>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="택배사 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">순서</th>
+                        <th scope="col" class="px-4 py-3">이름</th>
+                        <th scope="col" class="px-4 py-3">조회 주소</th>
+                        <th scope="col" class="admin-table-actions">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="carrier, at : ${carriers}" class="carrier-row" th:attr="data-id=${carrier.id}">
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <th:block th:replace="~{admin/groups :: moveButtons(${carrier.name}, ${at.first}, ${at.last})}"></th:block>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-900" th:text="${carrier.name}">CJ대한통운</td>
+                        <td class="px-4 py-3 break-all text-slate-600" th:text="${carrier.trackingUrl} ?: '(링크 없음)'">https://</td>
+                        <td class="admin-table-actions">
+                            <button data-manage type="button"
+                                    class="edit-carrier mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${carrier.id},data-name=${carrier.name},data-tracking-url=${carrier.trackingUrl}">수정</button>
+                            <button data-manage type="button"
+                                    class="delete-carrier inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${carrier.id},data-name=${carrier.name}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(carriers)}">
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">택배사가 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
     <dialog id="region-dialog" aria-labelledby="region-title" class="w-full max-w-md admin-dialog">
@@ -146,6 +189,34 @@
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('region-submit', '저장')}"></div>
         </form>
+    </dialog>
+
+    <dialog id="carrier-dialog" aria-labelledby="carrier-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="carrier-title" class="text-lg font-semibold text-slate-900">택배사 추가</h2>
+            <div th:replace="~{admin/dialogs :: errors('carrier-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="name" required maxlength="50" autocomplete="off" placeholder="경동택배" class="admin-input">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">조회 주소</span>
+                    <input name="trackingUrl" type="url" maxlength="300" autocomplete="off" placeholder="https://example.com/track?no={송장}" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">https://로 시작하고 {송장} 자리가 있어야 해요. 비우면 회원에게 조회 버튼이 없어요(직접 배송 등).</span>
+                </label>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('carrier-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="carrier-delete-dialog" aria-labelledby="carrier-delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="carrier-delete-title" class="text-lg font-semibold text-slate-900">택배사 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="carrier-delete-name" class="font-semibold text-slate-900"></strong>을(를) 지울까요? 이미 보낸 발송의 택배사와 조회 링크는 그대로입니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('carrier-delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('carrier-delete-confirm', '삭제')}"></div>
+        </div>
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">

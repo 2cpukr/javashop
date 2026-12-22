@@ -10,6 +10,11 @@ public record OrderView(ShopOrder order, List<ShopOrderItem> items) {
 
     /** "1U 랙 서버 외 1건". */
     public String title() {
+        return titleOf(items);
+    }
+
+    /** "1U 랙 서버 외 1건" of any of an order's lines. */
+    public static String titleOf(List<ShopOrderItem> items) {
         if (items.isEmpty()) {
             return "";
         }

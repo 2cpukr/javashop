@@ -9,6 +9,7 @@ import com.javaboard.shop.dto.PricePreview;
 import com.javaboard.shop.dto.OrderRequest;
 import com.javaboard.shop.service.ShopCart;
 import com.javaboard.shop.service.ShopOrders;
+import com.javaboard.shop.service.ShopOrderTracking;
 import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -37,8 +38,11 @@ public class ShopOrderController {
     private final ShopOrders orders;
     private final ShopSettings settings;
     private final ShopPricing pricing;
+    private final ShopOrderTracking tracking;
 
-    public ShopOrderController(ShopCart cart, ShopOrders orders, ShopSettings settings, ShopPricing pricing) {
+    public ShopOrderController(ShopCart cart, ShopOrders orders, ShopSettings settings, ShopPricing pricing,
+                               ShopOrderTracking tracking) {
+        this.tracking = tracking;
         this.cart = cart;
         this.orders = orders;
         this.settings = settings;
@@ -102,9 +106,10 @@ public class ShopOrderController {
     @GetMapping("/shop/orders/{id}")
     public String one(@PathVariable Long id, @RequestParam(required = false) String placed,
                       Authentication authentication, Model model) {
-        var view = orders.mine(ShopMember.id(authentication), id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var userId = ShopMember.id(authentication);
+        var view = orders.mine(userId, id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("view", view);
+        model.addAttribute("tracking", tracking.of(userId, id).orElseThrow());
         model.addAttribute("placed", placed != null);
         model.addAttribute("bankAccount", settings.get(ShopSettings.BANK_ACCOUNT, ""));
         return "shop/order-detail";
