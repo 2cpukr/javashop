@@ -1,0 +1,54 @@
+/* javashop: the shop's own look, apart from the community's site.css. */
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;color:#1f2937;background:#f3f4f6}
+a{color:inherit;text-decoration:none}
+h1,h2{margin:0}
+.shop-in{max-width:1080px;margin:0 auto;padding:0 16px}
+.shop-top{background:#fff;border-bottom:1px solid #e5e7eb}
+.shop-bar{display:flex;align-items:center;gap:20px;padding-top:14px;padding-bottom:14px}
+.shop-logo{font-weight:800;font-size:20px;color:#2e66d0}
+.shop-search{flex:1;display:flex}
+.shop-search input{flex:1;min-width:0;border:1px solid #d1d5db;border-radius:8px 0 0 8px;padding:9px 12px;font-size:14px}
+.shop-search button{border:0;background:#336699;color:#fff;padding:0 16px;border-radius:0 8px 8px 0;cursor:pointer}
+.shop-links{display:flex;gap:16px;color:#374151;font-size:13px}
+.shop-cats{border-top:1px solid #f1f5f9}
+.shop-cats .shop-in{display:flex;gap:22px;overflow-x:auto;white-space:nowrap}
+.shop-cats a{display:inline-block;padding:11px 0 9px;font-weight:600;color:#4b5563;border-bottom:2px solid transparent}
+.shop-cats a.on{color:#336699;border-bottom-color:#336699}
+.shop-main{padding-top:18px;padding-bottom:24px}
+.shop-heading{margin-bottom:12px}
+.shop-heading h1{font-size:18px}
+.shop-heading small{color:#6b7280;font-size:13px;font-weight:400}
+.shop-muted{color:#6b7280;font-size:13px}
+.shop-empty{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:40px;text-align:center;color:#6b7280}
+.shop-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.shop-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
+.shop-photo{aspect-ratio:1/1;background:linear-gradient(135deg,#dbe4f0,#eef2f7)}
+.shop-card-body{padding:10px 12px}
+.shop-name{font-size:13.5px;line-height:1.4;height:38px;overflow:hidden}
+.shop-price{font-weight:800;font-size:16px;margin-top:6px}
+.shop-card.soldout .shop-name,.shop-card.soldout .shop-price{color:#9ca3af}
+.shop-tag{display:inline-block;font-size:11px;border:1px solid #bfdbfe;color:#1d4ed8;background:#eff6ff;border-radius:4px;padding:1px 5px;margin:6px 3px 0 0}
+.shop-pages{display:flex;justify-content:center;gap:16px;margin-top:18px;color:#4b5563}
+.shop-pages a{color:#336699;font-weight:600}
+.shop-detail{display:grid;grid-template-columns:1fr 1fr;gap:28px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:22px}
+.shop-detail h1{font-size:21px;line-height:1.4}
+.shop-big{font-size:26px;font-weight:800;margin:10px 0}
+.shop-rows{margin:0}
+.shop-rows div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;color:#4b5563}
+.shop-rows dd{margin:0}
+.shop-options{list-style:none;margin:12px 0 0;padding:0}
+.shop-options li{border:1px solid #d1d5db;border-radius:8px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between}
+.shop-options li.on{border-color:#336699;background:#f0f6fc}
+.shop-desc{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:18px 22px;margin-top:18px}
+.shop-desc h2{font-size:15px;margin-bottom:10px}
+.shop-desc p{white-space:pre-wrap;line-height:1.8;color:#374151;margin:0}
+.shop-foot{border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;padding:16px 0 28px}
+.shop-foot a{color:#336699}
+@media (max-width:768px){
+  .shop-bar{flex-wrap:wrap;gap:10px;padding-top:10px;padding-bottom:10px}
+  .shop-search{order:3;flex-basis:100%}
+  .shop-in{padding:0 12px}
+  .shop-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .shop-detail{grid-template-columns:1fr;padding:14px;gap:14px}
+}
