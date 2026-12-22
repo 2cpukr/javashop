@@ -38,9 +38,10 @@ public class ShopCatalogApiController {
 
     @GetMapping("/products")
     public ProductPage products(@RequestParam(required = false) Long category, @RequestParam(required = false) String q,
-                                @RequestParam(defaultValue = "0") int page) {
-        var products = catalog.products(category, q, page);
-        return new ProductPage(products.getContent(), products.getNumber(), products.hasNext());
+                                @RequestParam(defaultValue = "1") int page) {
+        var products = catalog.products(category, q, page - 1);
+        return new ProductPage(products.getContent(), products.getTotalElements(), products.getNumber() + 1,
+                products.getTotalPages(), products.hasNext());
     }
 
     @GetMapping("/products/{id}")
@@ -48,7 +49,10 @@ public class ShopCatalogApiController {
         return catalog.product(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    /** One page of products: the cards, its number (from 0) and whether another page follows. */
-    public record ProductPage(List<ProductCard> items, int page, boolean hasNext) {
+    /**
+     * One page of products, numbered from 1 like javaboard's app lists ({@code page}, {@code totalPages}, {@code total}):
+     * the cards and whether another page follows. A page below 1 is the first.
+     */
+    public record ProductPage(List<ProductCard> items, long total, int page, int totalPages, boolean hasNext) {
     }
 }

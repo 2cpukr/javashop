@@ -73,8 +73,12 @@ class ShopCatalogWebTest extends WebIntegrationTest {
     void theAppReadsTheSameCatalogAsJson() throws Exception {
         var list = send(request("/shop/api/v1/products?category=" + servers.getId()));
         assertThat(list.statusCode()).isEqualTo(200);
-        assertThat(list.body()).contains("\"name\":\"1U 랙 서버\"", "\"installAvailable\":true", "\"hasNext\":false")
-                .doesNotContain("숨긴 서버", "랙 서버 설명");
+        assertThat(list.body()).contains("\"name\":\"1U 랙 서버\"", "\"installAvailable\":true", "\"hasNext\":false",
+                "\"page\":1", "\"totalPages\":1", "\"total\":1").doesNotContain("숨긴 서버", "랙 서버 설명");
+        assertThat(send(request("/shop/api/v1/products?page=0&category=" + servers.getId())).body())
+                .contains("\"page\":1", "1U 랙 서버");
+        assertThat(send(request("/shop/api/v1/products?page=2&category=" + servers.getId())).body())
+                .contains("\"items\":[]", "\"page\":2").doesNotContain("1U 랙 서버");
 
         var item = send(request("/shop/api/v1/products/" + rackServer.getId()));
         assertThat(item.body()).contains("\"installFee\":150000", "\"description\":\"랙 서버 설명\"");
