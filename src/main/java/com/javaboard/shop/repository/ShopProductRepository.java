@@ -54,4 +54,11 @@ public interface ShopProductRepository extends JpaRepository<ShopProduct, Long> 
     Page<AdminProductRow> findAdminRows(Long categoryId, String name, Pageable pageable);
 
     long countByCategoryId(Long categoryId);
+
+    /** Every product's id and name, for choosing a coupon's product. */
+    @Query("select new com.javaboard.shop.dto.CategoryItem(p.id, p.name) from ShopProduct p order by p.name, p.id")
+    java.util.List<com.javaboard.shop.dto.CategoryItem> findNames();
+
+    @Query("select new com.javaboard.shop.dto.CategoryItem(p.id, p.name) from ShopProduct p where p.id in :ids")
+    java.util.List<com.javaboard.shop.dto.CategoryItem> findNames(java.util.Collection<Long> ids);
 }

@@ -70,6 +70,9 @@ public class ShopOrder {
     @Column(name = "shipping_total", nullable = false)
     private long shippingTotal;
 
+    @Column(name = "discount_total", nullable = false)
+    private long discountTotal;
+
     @Column(nullable = false)
     private long total;
 
@@ -113,11 +116,13 @@ public class ShopOrder {
         updatedAt = Instant.now();
     }
 
-    public void setTotals(long goods, long install, long shipping, Instant depositDueAt) {
+    /** The money of the order: goods, installation and shipping, less what its coupons took off. */
+    public void setTotals(long goods, long install, long shipping, long discount, Instant depositDueAt) {
         this.goodsTotal = goods;
         this.installTotal = install;
         this.shippingTotal = shipping;
-        this.total = goods + install + shipping;
+        this.discountTotal = discount;
+        this.total = goods + install + shipping - discount;
         this.depositDueAt = depositDueAt;
     }
 
@@ -170,6 +175,7 @@ public class ShopOrder {
     public long getGoodsTotal() { return goodsTotal; }
     public long getInstallTotal() { return installTotal; }
     public long getShippingTotal() { return shippingTotal; }
+    public long getDiscountTotal() { return discountTotal; }
     public long getTotal() { return total; }
     public Instant getDepositDueAt() { return depositDueAt; }
     public Instant getCanceledAt() { return canceledAt; }

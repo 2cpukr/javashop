@@ -12,18 +12,23 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShopSettingsAdmin {
 
     private final ShopSettings settings;
+    private final ShopSignupCoupon signupCoupon;
     private final AuditRecorder audit;
 
-    public ShopSettingsAdmin(ShopSettings settings, AuditRecorder audit) {
+    public ShopSettingsAdmin(ShopSettings settings, ShopSignupCoupon signupCoupon, AuditRecorder audit) {
         this.settings = settings;
+        this.signupCoupon = signupCoupon;
         this.audit = audit;
     }
 
     @Transactional(readOnly = true)
     public ShopSettingsRequest current() {
+        var freeOver = settings.freeShippingOver();
+        var signup = signupCoupon.current();
         return new ShopSettingsRequest(settings.get(ShopSettings.NAME, ShopSettings.DEFAULT_NAME),
                 settings.get(ShopSettings.BANK_ACCOUNT, ""),
-                settings.getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS));
+                settings.getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS),
+                freeOver > 0 ? freeOver : null, signup.on(), signup.amount(), signup.minOrder(), signup.days());
     }
 
     public void save(ShopSettingsRequest request) {
@@ -42,6 +47,14 @@ public class ShopSettingsAdmin {
         if (!request.depositDays().equals(before.depositDays())) {
             settings.set(ShopSettings.DEPOSIT_DAYS, String.valueOf(request.depositDays()));
             changed.add(ShopSettings.DEPOSIT_DAYS);
+        }
+        if (!java.util.Objects.equals(request.freeShippingOver(), before.freeShippingOver())) {
+            settings.set(ShopSettings.FREE_SHIPPING_OVER,
+                    request.freeShippingOver() == null ? "" : String.valueOf(request.freeShippingOver()));
+            changed.add(ShopSettings.FREE_SHIPPING_OVER);
+        }
+        if (signupCoupon.save(request.signupTerms())) {
+            changed.add(ShopSettings.SIGNUP_COUPON);
         }
         for (var key : changed) {
             audit.recordAdminAction(ShopAuditAction.SHOP_SETTINGS_UPDATE, key);
