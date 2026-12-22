@@ -19,6 +19,8 @@
         </form>
         <nav class="shop-links">
             <a th:unless="${signedIn}" th:href="@{/login}">로그인</a>
+            <a th:if="${signedIn}" th:href="@{/shop/orders}">내 주문</a>
+            <a th:if="${signedIn}" th:href="@{/shop/cart}">장바구니<span th:if="${cartCount > 0}" class="shop-badge" th:text="${cartCount}">0</span></a>
         </nav>
     </div>
     <nav class="shop-cats" aria-label="분류">
@@ -29,6 +31,12 @@
         </div>
     </nav>
 </header>
+<aside th:fragment="totals(totals)" class="shop-sum">
+    <div class="shop-sum-row"><span>상품 금액</span><span th:text="${#numbers.formatInteger(totals.goods(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-sum-row" th:if="${totals.installation() > 0}"><span>설치비</span><span th:text="${#numbers.formatInteger(totals.installation(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-sum-row"><span>배송비</span><span th:text="${#numbers.formatInteger(totals.shipping(), 1, 'COMMA')} + '원'">0원</span></div>
+    <div class="shop-sum-row total"><span>결제 금액</span><span th:text="${#numbers.formatInteger(totals.total(), 1, 'COMMA')} + '원'">0원</span></div>
+</aside>
 <footer th:fragment="footer" class="shop-foot">
     <div class="shop-in">
         <a th:href="@{/}">커뮤니티로 가기</a>

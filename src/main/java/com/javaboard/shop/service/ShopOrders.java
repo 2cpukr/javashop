@@ -1,0 +1,169 @@
+package com.javaboard.shop.service;
+
+import com.javaboard.exception.BusinessException;
+import com.javaboard.shop.admin.ShopAuditAction;
+import com.javaboard.shop.domain.PaymentMethod;
+import com.javaboard.shop.domain.Recipient;
+import com.javaboard.shop.domain.ShopAddress;
+import com.javaboard.shop.domain.ShopConsent;
+import com.javaboard.shop.domain.ShopOrder;
+import com.javaboard.shop.domain.ShopOrderItem;
+import com.javaboard.shop.dto.CartLine;
+import com.javaboard.shop.dto.CartTotals;
+import com.javaboard.shop.dto.OrderRequest;
+import com.javaboard.shop.dto.OrderView;
+import com.javaboard.shop.repository.ShopAddressRepository;
+import com.javaboard.shop.repository.ShopConsentRepository;
+import com.javaboard.shop.repository.ShopOrderItemRepository;
+import com.javaboard.shop.repository.ShopOrderRepository;
+import com.javaboard.shop.repository.ShopProductRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * A member's orders: placing one from the cart (bank transfer), canceling one not yet paid, and reading their own.
+ * Each change is in the member audit log in the same transaction, with the order number only.
+ */
+@Service
+@Transactional
+public class ShopOrders {
+
+    private final ShopCart cart;
+    private final ShopOrderRepository orders;
+    private final ShopOrderItemRepository orderItems;
+    private final ShopProductRepository products;
+    private final ShopConsentRepository consents;
+    private final ShopAddressRepository addresses;
+    private final ShopSettings settings;
+    private final OrderSupport support;
+
+    public ShopOrders(ShopCart cart, ShopOrderRepository orders, ShopOrderItemRepository orderItems,
+                      ShopProductRepository products, ShopConsentRepository consents, ShopAddressRepository addresses,
+                      ShopSettings settings, OrderSupport support) {
+        this.cart = cart;
+        this.orders = orders;
+        this.orderItems = orderItems;
+        this.products = products;
+        this.consents = consents;
+        this.addresses = addresses;
+        this.settings = settings;
+        this.support = support;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean consentNeeded(Long userId) {
+        return !consents.existsById(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Recipient> savedAddress(Long userId) {
+        return addresses.findById(userId).map(ShopAddress::recipient);
+    }
+
+    /** The service time zone's date today (installation dates start tomorrow). */
+    public LocalDate today() {
+        return LocalDate.now(support.timeZone().zone());
+    }
+
+    /** Makes an order of everything in the cart and empties it; refuses when a line can no longer be ordered. */
+    public ShopOrder place(Long userId, OrderRequest request) {
+        var member = support.members().requireActive(userId);
+        var lines = cart.lines(userId);
+        if (lines.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "장바구니가 비어 있습니다.");
+        }
+        var installation = lines.stream().anyMatch(CartLine::install);
+        var consentNeeded = consentNeeded(userId);
+        request.check(today(), installation, consentNeeded);
+        for (var line : lines) {
+            if (!line.available() || products.takeStock(line.productId(), line.quantity()) == 0) {
+                throw new BusinessException(HttpStatus.CONFLICT, line.name() + ": 지금은 주문할 수 없거나 재고가 모자랍니다.");
+            }
+        }
+        var recipient = request.recipient();
+        var order = new ShopOrder(userId, recipient, installation ? request.installDate() : null,
+                installation ? OrderRequestText.orNull(request.installRequest()) : null, PaymentMethod.BANK_TRANSFER,
+                request.depositorName().strip());
+        var totals = CartTotals.of(lines);
+        var days = Math.clamp(settings.getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS), 1, 30);
+        order.setTotals(totals.goods(), totals.installation(), totals.shipping(), Instant.now().plus(Duration.ofDays(days)));
+        order = orders.save(order);
+        for (var line : lines) {
+            orderItems.save(new ShopOrderItem(order.getId(), line.productId(), line.name(), line.price(), line.install(),
+                    line.install() ? line.installFee() : 0, line.quantity()));
+        }
+        cart.clear(userId);
+        if (consentNeeded) {
+            consents.save(new ShopConsent(userId));
+        }
+        if (request.keepAddress()) {
+            addresses.findById(userId).ifPresentOrElse(saved -> saved.keep(recipient),
+                    () -> addresses.save(new ShopAddress(userId, recipient)));
+        }
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_PLACE, member, "order=" + order.getId());
+        return order;
+    }
+
+    /** Cancels the member's order while it waits for the deposit, and puts the stock back. */
+    public void cancel(Long userId, Long orderId) {
+        var member = support.members().requireActive(userId);
+        var order = orders.lockById(orderId).filter(found -> userId.equals(found.getUserId()))
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
+        if (!order.cancelable()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "입금 확인 뒤에는 쇼핑몰에 문의해 주세요.");
+        }
+        cancelAndReturnStock(order);
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_CANCEL, member, "order=" + orderId);
+    }
+
+    /** Cancels an order whose deposit time has passed (ShopOrderExpiry); false if it was paid or canceled meanwhile. */
+    public boolean expire(Long orderId) {
+        var order = orders.lockById(orderId).orElse(null);
+        if (order == null || !order.cancelable() || order.getDepositDueAt() == null
+                || order.getDepositDueAt().isAfter(Instant.now())) {
+            return false;
+        }
+        cancelAndReturnStock(order);
+        support.audit().recordSystemAction(ShopAuditAction.SHOP_ORDER_EXPIRE, String.valueOf(orderId), "reason=deposit_due");
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderView> mine(Long userId) {
+        var mine = orders.findByUserIdOrderByIdDesc(userId);
+        var itemsByOrder = orderItems.findByOrderIdInOrderById(mine.stream().map(ShopOrder::getId).toList()).stream()
+                .collect(Collectors.groupingBy(ShopOrderItem::getOrderId));
+        return mine.stream().map(order -> new OrderView(order, itemsByOrder.getOrDefault(order.getId(), List.of())))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<OrderView> mine(Long userId, Long orderId) {
+        return orders.findByIdAndUserId(orderId, userId)
+                .map(order -> new OrderView(order, orderItems.findByOrderIdOrderById(orderId)));
+    }
+
+    private void cancelAndReturnStock(ShopOrder order) {
+        order.cancel();
+        for (var item : orderItems.findByOrderIdOrderById(order.getId())) {
+            if (item.getProductId() != null) {
+                products.returnStock(item.getProductId(), item.getQuantity());
+            }
+        }
+    }
+
+    /** Text the form may leave empty. */
+    private static final class OrderRequestText {
+        static String orNull(String value) {
+            return value == null || value.isBlank() ? null : value.strip();
+        }
+    }
+}

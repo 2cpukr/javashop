@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('장바구니')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main">
+    <div class="shop-heading"><h1>장바구니</h1></div>
+    <p th:if="${lines.empty}" class="shop-empty">장바구니가 비어 있습니다. <a th:href="@{/shop}">상품 보러 가기</a></p>
+    <div class="shop-two" th:unless="${lines.empty}">
+        <ul class="shop-lines">
+            <li th:each="line : ${lines}" class="shop-line" th:classappend="${!line.orderable()} ? 'blocked'">
+                <div class="shop-photo small" aria-hidden="true"></div>
+                <div class="shop-line-body">
+                    <a th:href="@{/shop/items/{id}(id=${line.productId()})}" th:text="${line.name()}">상품</a>
+                    <div class="shop-muted" th:text="${line.install()} ? '설치까지' : '물건만 받기'">물건만 받기</div>
+                    <div class="shop-warn" th:unless="${line.orderable()}">지금은 주문할 수 없거나 재고가 모자랍니다.</div>
+                    <form class="shop-qty" th:action="@{/shop/cart/{id}/quantity(id=${line.id()})}" method="post">
+                        <input type="number" name="quantity" th:value="${line.quantity()}" min="1" max="99" aria-label="수량">
+                        <button type="submit" class="shop-link">바꾸기</button>
+                    </form>
+                </div>
+                <div class="shop-line-end">
+                    <b th:text="${#numbers.formatInteger(line.goods() + line.installation(), 1, 'COMMA')} + '원'">0원</b>
+                    <form th:action="@{/shop/cart/{id}/delete(id=${line.id()})}" method="post">
+                        <button type="submit" class="shop-link">삭제</button>
+                    </form>
+                </div>
+            </li>
+        </ul>
+        <aside th:replace="~{shop/fragments :: totals(${totals})}"></aside>
+    </div>
+    <div class="shop-two-end" th:unless="${lines.empty}">
+        <a th:if="${orderable}" class="shop-btn primary" th:href="@{/shop/order}">주문하기</a>
+        <p th:unless="${orderable}" class="shop-warn">주문할 수 없는 상품을 빼면 주문할 수 있습니다.</p>
+    </div>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

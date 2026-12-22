@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('내 주문')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main shop-narrow">
+    <div class="shop-heading"><h1>내 주문</h1></div>
+    <p th:if="${orders.empty}" class="shop-empty">주문이 없습니다.</p>
+    <ul class="shop-lines">
+        <li th:each="view : ${orders}" class="shop-line">
+            <div class="shop-line-body">
+                <div class="shop-muted" th:text="${@displayTime.formatDate(view.order().createdAt)} + ' · 주문 번호 ' + ${view.order().id}">날짜</div>
+                <a th:href="@{/shop/orders/{id}(id=${view.order().id})}" th:text="${view.title()}">상품</a>
+                <div><b th:text="${#numbers.formatInteger(view.order().total, 1, 'COMMA')} + '원'">0원</b></div>
+            </div>
+            <div class="shop-line-end"><span class="shop-status" th:classappend="${view.order().status.name()}" th:text="${view.order().status.label()}">상태</span></div>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>
