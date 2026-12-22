@@ -9,6 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ShopSettings {
 
+    /** The shop's name in its header and page titles. */
+    public static final String NAME = "shop.name";
+    public static final String DEFAULT_NAME = "쇼핑몰";
+
     private final ShopSettingRepository settings;
 
     public ShopSettings(ShopSettingRepository settings) {

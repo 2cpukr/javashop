@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head(${categoryName})}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main">
+    <div class="shop-heading">
+        <h1><span th:text="${categoryName}">전체</span> <small th:text="'(' + ${products.totalElements} + ')'">(0)</small></h1>
+        <p th:if="${q != null and !#strings.isEmpty(q)}" class="shop-muted" th:text="'“' + ${q} + '” 검색 결과'"></p>
+    </div>
+    <p th:if="${products.empty}" class="shop-empty">상품이 없습니다.</p>
+    <ul class="shop-grid" th:unless="${products.empty}">
+        <li th:each="item : ${products.content}" class="shop-card" th:classappend="${item.soldOut()} ? 'soldout'">
+            <a th:href="@{/shop/items/{id}(id=${item.id()})}">
+                <div class="shop-photo" aria-hidden="true"></div>
+                <div class="shop-card-body">
+                    <div class="shop-name" th:text="${item.name()}">상품</div>
+                    <div class="shop-price" th:text="${item.soldOut()} ? '품절' : ${#numbers.formatInteger(item.price(), 1, 'COMMA')} + '원'">0원</div>
+                    <span th:if="${item.installAvailable()}" class="shop-tag">설치 가능</span>
+                    <span th:if="${item.shippingFee() == 0}" class="shop-tag">무료 배송</span>
+                </div>
+            </a>
+        </li>
+    </ul>
+    <nav class="shop-pages" th:if="${products.totalPages > 1}" aria-label="쪽">
+        <a th:if="${products.hasPrevious()}" th:href="@{/shop(category=${category},q=${q},page=${products.number - 1})}">이전</a>
+        <span th:text="${products.number + 1} + ' / ' + ${products.totalPages}">1 / 1</span>
+        <a th:if="${products.hasNext()}" th:href="@{/shop(category=${category},q=${q},page=${products.number + 1})}">다음</a>
+    </nav>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

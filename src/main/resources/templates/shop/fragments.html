@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/* The shop's own frame: its head, header (name, search, sign-in) with the category bar, and footer. The shop is
+       apart from the community, so none of the site layout's menus or sidebar appear here. */-->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' - ' + ${shopName}">쇼핑몰</title>
+    <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
+    <link rel="stylesheet" th:href="@{/site-ui/shop/shop.css}">
+</head>
+<body>
+<header th:fragment="header" class="shop-top">
+    <div class="shop-in shop-bar">
+        <a class="shop-logo" th:href="@{/shop}" th:text="${shopName}">쇼핑몰</a>
+        <form class="shop-search" th:action="@{/shop}" method="get" role="search">
+            <input type="search" name="q" th:value="${q}" maxlength="50" placeholder="상품 검색" aria-label="상품 검색">
+            <button type="submit">검색</button>
+        </form>
+        <nav class="shop-links">
+            <a th:unless="${signedIn}" th:href="@{/login}">로그인</a>
+        </nav>
+    </div>
+    <nav class="shop-cats" aria-label="분류">
+        <div class="shop-in">
+            <a th:href="@{/shop}" th:classappend="${category == null} ? 'on'">전체</a>
+            <a th:each="item : ${categories}" th:href="@{/shop(category=${item.id()})}" th:text="${item.name()}"
+               th:classappend="${item.id() == category} ? 'on'">분류</a>
+        </div>
+    </nav>
+</header>
+<footer th:fragment="footer" class="shop-foot">
+    <div class="shop-in">
+        <a th:href="@{/}">커뮤니티로 가기</a>
+    </div>
+</footer>
+</body>
+</html>

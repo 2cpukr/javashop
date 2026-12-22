@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head(${product.name()})}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main">
+    <article class="shop-detail">
+        <div class="shop-photo" aria-hidden="true"></div>
+        <div>
+            <h1 th:text="${product.name()}">상품</h1>
+            <div class="shop-big" th:text="${#numbers.formatInteger(product.price(), 1, 'COMMA')} + '원'">0원</div>
+            <dl class="shop-rows">
+                <div><dt>배송비</dt><dd th:text="${product.shippingFee() == 0} ? '무료' : ${#numbers.formatInteger(product.shippingFee(), 1, 'COMMA')} + '원'">무료</dd></div>
+                <div><dt>재고</dt><dd th:text="${product.soldOut()} ? '품절' : ${product.stock()} + '개'">0개</dd></div>
+            </dl>
+            <ul class="shop-options">
+                <li class="on"><span>물건만 받기</span><span>+0원</span></li>
+                <li th:if="${product.installAvailable()}"><span>설치까지</span>
+                    <span th:text="'+' + ${#numbers.formatInteger(product.installFee(), 1, 'COMMA')} + '원'">+0원</span></li>
+            </ul>
+            <p class="shop-muted">장바구니와 주문은 곧 열립니다.</p>
+        </div>
+    </article>
+    <section class="shop-desc">
+        <h2>상품 설명</h2>
+        <p th:text="${product.description()}">설명</p>
+    </section>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>
