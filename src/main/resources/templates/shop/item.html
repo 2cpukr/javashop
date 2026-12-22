@@ -13,12 +13,22 @@
                 <div><dt>배송비</dt><dd th:text="${product.shippingFee() == 0} ? '무료' : ${#numbers.formatInteger(product.shippingFee(), 1, 'COMMA')} + '원'">무료</dd></div>
                 <div><dt>재고</dt><dd th:text="${product.soldOut()} ? '품절' : ${product.stock()} + '개'">0개</dd></div>
             </dl>
-            <ul class="shop-options">
-                <li class="on"><span>물건만 받기</span><span>+0원</span></li>
-                <li th:if="${product.installAvailable()}"><span>설치까지</span>
-                    <span th:text="'+' + ${#numbers.formatInteger(product.installFee(), 1, 'COMMA')} + '원'">+0원</span></li>
-            </ul>
-            <p class="shop-muted">장바구니와 주문은 곧 열립니다.</p>
+            <form th:action="@{/shop/cart}" method="post" th:unless="${product.soldOut()}">
+                <input type="hidden" name="productId" th:value="${product.id()}">
+                <fieldset class="shop-options">
+                    <legend class="shop-muted">받는 방법</legend>
+                    <label class="shop-option"><input type="radio" name="install" value="false" checked>
+                        <span>물건만 받기</span><span>+0원</span></label>
+                    <label class="shop-option" th:if="${product.installAvailable()}"><input type="radio" name="install" value="true">
+                        <span>설치까지</span><span th:text="'+' + ${#numbers.formatInteger(product.installFee(), 1, 'COMMA')} + '원'">+0원</span></label>
+                </fieldset>
+                <label class="shop-qty">수량 <input type="number" name="quantity" value="1" min="1" max="99"></label>
+                <div class="shop-btns">
+                    <button type="submit" class="shop-btn">장바구니 담기</button>
+                    <button type="submit" name="buy" value="true" class="shop-btn primary">바로 구매</button>
+                </div>
+            </form>
+            <p th:if="${product.soldOut()}" class="shop-muted">품절된 상품입니다.</p>
         </div>
     </article>
     <section class="shop-desc">

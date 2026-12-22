@@ -5,6 +5,7 @@ import com.javaboard.shop.dto.ProductCard;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Optional;
@@ -26,4 +27,14 @@ public interface ShopProductRepository extends JpaRepository<ShopProduct, Long> 
     Page<ProductCard> findCards(Long categoryId, String name, Pageable pageable);
 
     Optional<ShopProduct> findByIdAndVisibleTrue(Long id);
+
+    /** Takes the quantity from the stock if the product is shown and has enough; 0 rows when it does not. */
+    @Modifying(flushAutomatically = true)
+    @Query("update ShopProduct p set p.stock = p.stock - :quantity where p.id = :id and p.visible = true and p.stock >= :quantity")
+    int takeStock(Long id, int quantity);
+
+    /** Puts the quantity back (a canceled order). */
+    @Modifying(flushAutomatically = true)
+    @Query("update ShopProduct p set p.stock = p.stock + :quantity where p.id = :id")
+    int returnStock(Long id, int quantity);
 }

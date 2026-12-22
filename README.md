@@ -4,7 +4,7 @@
 
 ## 지금 상태
 
-있는 것: 쇼핑몰 설정 표(`shop_settings`), 분류·상품(`shop_categories`, `shop_products`), 상품 목록·검색·상품 화면(`/shop`, `/shop/items/{id}`, 커뮤니티 메뉴 없는 쇼핑몰 전용 틀), 앱용 상품 API(`/shop/api/v1/categories`, `/products`, `/products/{id}`, 로그인 없이). 다음 차례는 장바구니·주문·무통장 입금, 상품 관리(`/shop-admin`)입니다. 앱은 [javashop-react](https://github.com/2cpukr/javashop-react).
+있는 것: 쇼핑몰 설정 표(`shop_settings`), 분류·상품(`shop_categories`, `shop_products`), 상품 목록·검색·상품 화면(`/shop`, `/shop/items/{id}`, 커뮤니티 메뉴 없는 쇼핑몰 전용 틀), 앱용 상품 API(`/shop/api/v1/categories`, `/products`, `/products/{id}`, 로그인 없이), 장바구니·주문서·무통장 입금·내 주문(`/shop/cart`, `/shop/order`, `/shop/orders`, 회원만)과 앱용 API(`/api/v1/shop/...`, 앱 로그인). 입금 기한(`shop.deposit_days`, 기본 3일)이 지난 주문은 저절로 취소되고 재고가 돌아옵니다. 다음 차례는 상품·주문 관리(`/shop-admin`)입니다. 앱은 [javashop-react](https://github.com/2cpukr/javashop-react).
 
 1차 범위(실물 상품 + 설치): 분류, 상품(사진·설명·가격·설치 같은 옵션·재고), 장바구니, 주문서(배송·설치 주소, 설치 희망일), 회원 구매, 무통장 입금(관리자 입금 확인)과 카드 PG 하나, 배송비·송장 번호, 설치 일정, 주문 상태(주문 → 입금 확인 → 준비 → 배송·설치 → 완료, 취소·반품·환불), 내 주문, 쇼핑몰 관리자(`/shop-admin`)와 월별 매출, 사업자 정보·약관.
 

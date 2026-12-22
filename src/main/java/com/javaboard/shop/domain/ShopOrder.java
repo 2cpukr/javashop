@@ -1,0 +1,152 @@
+package com.javaboard.shop.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+import java.time.LocalDate;
+
+/**
+ * An order: who receives it and where, the installation date when a line asks for installation, how it is paid and
+ * its totals in won. The lines are {@link ShopOrderItem}s, keeping the names and prices of the moment.
+ */
+@Entity
+@Table(name = "shop_orders")
+public class ShopOrder {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "user_id")
+    private Long userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private OrderStatus status = OrderStatus.AWAITING_DEPOSIT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false, length = 20)
+    private PaymentMethod paymentMethod;
+
+    @Column(name = "depositor_name", length = 30)
+    private String depositorName;
+
+    @Column(name = "recipient_name", nullable = false, length = 30)
+    private String recipientName;
+
+    @Column(nullable = false, length = 20)
+    private String phone;
+
+    @Column(nullable = false, length = 10)
+    private String postcode;
+
+    @Column(nullable = false, length = 200)
+    private String address1;
+
+    @Column(length = 200)
+    private String address2;
+
+    @Column(name = "install_date")
+    private LocalDate installDate;
+
+    @Column(name = "install_request", length = 200)
+    private String installRequest;
+
+    @Column(name = "goods_total", nullable = false)
+    private long goodsTotal;
+
+    @Column(name = "install_total", nullable = false)
+    private long installTotal;
+
+    @Column(name = "shipping_total", nullable = false)
+    private long shippingTotal;
+
+    @Column(nullable = false)
+    private long total;
+
+    @Column(name = "deposit_due_at")
+    private Instant depositDueAt;
+
+    @Column(name = "canceled_at")
+    private Instant canceledAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected ShopOrder() {
+    }
+
+    public ShopOrder(Long userId, Recipient recipient, LocalDate installDate, String installRequest,
+                     PaymentMethod paymentMethod, String depositorName) {
+        this.userId = userId;
+        this.recipientName = recipient.name();
+        this.phone = recipient.phone();
+        this.postcode = recipient.postcode();
+        this.address1 = recipient.address1();
+        this.address2 = recipient.address2();
+        this.installDate = installDate;
+        this.installRequest = installRequest;
+        this.paymentMethod = paymentMethod;
+        this.depositorName = depositorName;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = Instant.now();
+        updatedAt = createdAt;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    public void setTotals(long goods, long install, long shipping, Instant depositDueAt) {
+        this.goodsTotal = goods;
+        this.installTotal = install;
+        this.shippingTotal = shipping;
+        this.total = goods + install + shipping;
+        this.depositDueAt = depositDueAt;
+    }
+
+    public boolean cancelable() {
+        return status == OrderStatus.AWAITING_DEPOSIT;
+    }
+
+    public void cancel() {
+        status = OrderStatus.CANCELED;
+        canceledAt = Instant.now();
+    }
+
+    public Long getId() { return id; }
+    public Long getUserId() { return userId; }
+    public OrderStatus getStatus() { return status; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public String getDepositorName() { return depositorName; }
+    public String getRecipientName() { return recipientName; }
+    public String getPhone() { return phone; }
+    public String getPostcode() { return postcode; }
+    public String getAddress1() { return address1; }
+    public String getAddress2() { return address2; }
+    public LocalDate getInstallDate() { return installDate; }
+    public String getInstallRequest() { return installRequest; }
+    public long getGoodsTotal() { return goodsTotal; }
+    public long getInstallTotal() { return installTotal; }
+    public long getShippingTotal() { return shippingTotal; }
+    public long getTotal() { return total; }
+    public Instant getDepositDueAt() { return depositDueAt; }
+    public Instant getCanceledAt() { return canceledAt; }
+    public Instant getCreatedAt() { return createdAt; }
+}

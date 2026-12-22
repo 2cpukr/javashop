@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('주문서')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main">
+    <div class="shop-heading"><h1>주문서</h1></div>
+    <p th:if="${error}" class="shop-error" role="alert" th:text="${error}">오류</p>
+    <form th:action="@{/shop/orders}" method="post" class="shop-two">
+        <div>
+            <section class="shop-box">
+                <h2>받는 분</h2>
+                <label class="shop-field"><span>이름 *</span><input name="name" th:value="${form.name()}" maxlength="30" required></label>
+                <label class="shop-field"><span>휴대폰 *</span><input name="phone" th:value="${form.phone()}" maxlength="20" inputmode="tel" required></label>
+                <label class="shop-field"><span>우편번호 *</span><input name="postcode" th:value="${form.postcode()}" maxlength="5" inputmode="numeric" required></label>
+                <label class="shop-field"><span>주소 *</span><input name="address1" th:value="${form.address1()}" maxlength="200" required></label>
+                <label class="shop-field"><span>상세 주소</span><input name="address2" th:value="${form.address2()}" maxlength="200"></label>
+                <label class="shop-check"><input type="checkbox" name="keepAddress" value="true" th:checked="${form.keepAddress()}"> 이 주소를 다음 주문에도 쓰기</label>
+            </section>
+            <section class="shop-box" th:if="${installation}">
+                <h2>설치</h2>
+                <label class="shop-field"><span>희망일 *</span><input type="date" name="installDate" th:value="${form.installDate()}" th:min="${earliestInstall}" required></label>
+                <label class="shop-field"><span>요청 사항</span><input name="installRequest" th:value="${form.installRequest()}" maxlength="200" placeholder="예: 3층 서버실, 엘리베이터 있음"></label>
+                <p class="shop-muted">설치 일정은 확인 후 전화로 다시 정합니다.</p>
+            </section>
+            <section class="shop-box">
+                <h2>결제 방법</h2>
+                <div class="shop-option on"><span>무통장 입금</span><span class="shop-muted">주문 후 안내하는 계좌로 입금하면 확인 뒤 준비를 시작합니다</span></div>
+                <div class="shop-option off"><span>카드 결제</span><span class="shop-muted">준비 중</span></div>
+                <label class="shop-field"><span>입금자 이름 *</span><input name="depositorName" th:value="${form.depositorName()}" maxlength="30" required></label>
+            </section>
+            <section class="shop-box" th:if="${consentNeeded}">
+                <h2>동의 (첫 주문 때 한 번)</h2>
+                <label class="shop-check"><input type="checkbox" name="agree" value="true" required>
+                    쇼핑몰 이용약관과 주문 처리를 위한 개인정보 수집·이용(이름·휴대폰·주소, 주문 기록 5년 보관)에 동의합니다 (필수)</label>
+            </section>
+        </div>
+        <div>
+            <aside th:replace="~{shop/fragments :: totals(${totals})}"></aside>
+            <button type="submit" class="shop-btn primary wide">주문하기</button>
+            <p class="shop-muted">* 표시는 필수 입력 항목입니다</p>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('주문 ' + ${view.order().id})}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main shop-narrow" th:with="order=${view.order()}">
+    <div class="shop-heading">
+        <h1 th:text="${placed} ? '주문이 접수되었습니다' : '주문 ' + ${order.id}">주문</h1>
+        <p class="shop-muted" th:text="${@displayTime.formatDate(order.createdAt)} + ' · 주문 번호 ' + ${order.id} + ' · ' + ${order.status.label()}">상태</p>
+    </div>
+    <section class="shop-box shop-notice" th:if="${order.cancelable()}">
+        <h2>입금 안내</h2>
+        <p>입금할 금액: <b th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</b></p>
+        <p th:if="${!#strings.isEmpty(bankAccount)}" th:text="'계좌: ' + ${bankAccount}">계좌</p>
+        <p th:if="${#strings.isEmpty(bankAccount)}">계좌는 쇼핑몰에 문의해 주세요.</p>
+        <p th:text="'입금자 이름: ' + ${order.depositorName}">입금자</p>
+        <p th:text="'입금 기한: ' + ${@displayTime.format(order.depositDueAt)} + '까지 (지나면 주문이 저절로 취소됩니다)'">기한</p>
+    </section>
+    <section class="shop-box">
+        <h2>주문 상품</h2>
+        <div class="shop-sum-row" th:each="item : ${view.items()}">
+            <span th:text="${item.productName} + ' ×' + ${item.quantity} + (${item.install} ? ' (설치까지)' : '')">상품</span>
+            <span th:text="${#numbers.formatInteger(item.unitPrice * item.quantity + item.installFee * item.quantity, 1, 'COMMA')} + '원'">0원</span>
+        </div>
+        <div class="shop-sum-row"><span>배송비</span><span th:text="${#numbers.formatInteger(order.shippingTotal, 1, 'COMMA')} + '원'">0원</span></div>
+        <div class="shop-sum-row total"><span>결제 금액</span><span th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</span></div>
+    </section>
+    <section class="shop-box">
+        <h2>받는 분</h2>
+        <p th:text="${order.recipientName} + ' · ' + ${order.phone}">이름</p>
+        <p th:text="'(' + ${order.postcode} + ') ' + ${order.address1} + ' ' + ${order.address2 ?: ''}">주소</p>
+        <p th:if="${order.installDate != null}" th:text="'설치 희망일: ' + ${order.installDate} + (${order.installRequest != null} ? ' · ' + ${order.installRequest} : '')">설치</p>
+    </section>
+    <div class="shop-btns">
+        <a class="shop-btn" th:href="@{/shop}">쇼핑 계속하기</a>
+        <a class="shop-btn" th:href="@{/shop/orders}">내 주문 보기</a>
+        <form th:if="${order.cancelable()}" th:action="@{/shop/orders/{id}/cancel(id=${order.id})}" method="post">
+            <button type="submit" class="shop-btn">주문 취소</button>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>
