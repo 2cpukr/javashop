@@ -61,7 +61,7 @@ photoFile.addEventListener("change", async () => {
             }
             const item = template.content.firstElementChild.cloneNode(true);
             item.dataset.id = answer.id;
-            item.querySelector("img").src = answer.url;
+            item.querySelector("img").src = form.dataset.upload + "/" + answer.id; // at this door and secret path
             photos.append(item);
         } catch (error) {
             tell(window.adminApi.connectionError);
