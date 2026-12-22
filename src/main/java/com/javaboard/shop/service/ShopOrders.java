@@ -85,7 +85,7 @@ public class ShopOrders {
         var installation = lines.stream().anyMatch(CartLine::install);
         var consentNeeded = consentNeeded(userId);
         request.check(today(), installation, consentNeeded);
-        var priced = money.pricing().price(userId, lines, request.coupons());
+        var priced = money.pricing().price(userId, lines, request.postcode(), request.coupons());
         for (var line : lines) {
             if (!line.available() || products.takeStock(line.productId(), line.quantity()) == 0) {
                 throw new BusinessException(HttpStatus.CONFLICT, line.name() + ": 지금은 주문할 수 없거나 재고가 모자랍니다.");
@@ -97,7 +97,8 @@ public class ShopOrders {
                 request.depositorName().strip());
         var totals = priced.totals();
         var days = Math.clamp(money.settings().getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS), 1, 30);
-        order.setTotals(totals.goods(), totals.installation(), totals.shipping(), totals.discount(),
+        order.setTotals(totals.goods(), totals.installation(), totals.shipping(), totals.extraShipping(),
+                totals.extra().region(), totals.discount(),
                 Instant.now().plus(Duration.ofDays(days)));
         order = orders.save(order);
         money.coupons().useOn(userId, order.getId(), priced.applied());

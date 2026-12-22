@@ -64,6 +64,12 @@ public class ShopMemberCoupon {
         this.discount = discount;
     }
 
+    /** The days of a coupon issued to this member, moved by the shop while unused. */
+    public void movePeriod(LocalDate startsOn, LocalDate endsOn) {
+        this.startsOn = startsOn;
+        this.endsOn = endsOn;
+    }
+
     public boolean usableOn(LocalDate day) {
         return orderId == null && !day.isBefore(startsOn) && !day.isAfter(endsOn);
     }

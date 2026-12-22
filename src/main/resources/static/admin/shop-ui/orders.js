@@ -40,7 +40,14 @@ for (const button of document.querySelectorAll(".order-info")) {
                 field("설치 희망일", order.installDate);
                 field("설치 요청", order.installRequest);
             }
-            field("합계", `${won(order.total)} (상품 ${won(order.goodsTotal)} · 설치 ${won(order.installTotal)} · 배송 ${won(order.shippingTotal)})`);
+            const parts = [`상품 ${won(order.goodsTotal)}`, `설치 ${won(order.installTotal)}`, `배송 ${won(order.shippingTotal)}`];
+            if (order.extraShipping > 0) {
+                parts.push(`추가 배송 ${won(order.extraShipping)}(${order.extraShippingRegion ?? ""})`);
+            }
+            if (order.discountTotal > 0) {
+                parts.push(`쿠폰 -${won(order.discountTotal)}`);
+            }
+            field("합계", `${won(order.total)} (${parts.join(" · ")})`);
             for (const item of order.items) {
                 const line = document.createElement("li");
                 line.className = "flex justify-between gap-3 py-2";

@@ -8,7 +8,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /** 분류: the categories in the order of the shop's category bar (▲▼), with their product counts. */
-@AdminMenu(value = ShopAdminMenus.CATEGORIES, label = "분류", group = ShopAdminMenus.GROUP, order = 3,
+@AdminMenu(value = ShopAdminMenus.CATEGORIES, label = "분류", group = ShopAdminMenus.GROUP, order = 4,
         icon = ShopAdminMenus.CATEGORIES_ICON)
 @AdminPage
 public class ShopCategoryAdminPage {

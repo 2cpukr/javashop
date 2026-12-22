@@ -125,6 +125,25 @@ public class ShopImages {
         return photos.isEmpty() ? null : usable.get(photos.getFirst()).getStoredName();
     }
 
+    /**
+     * Makes the image (just uploaded, or already the coupon's) the coupon zone picture of the coupon, deletes its
+     * other pictures and returns the stored name; {@code imageId} null deletes them all and returns null.
+     */
+    @Transactional
+    public String keepForCoupon(Long couponId, Long imageId) {
+        ShopImage kept = null;
+        if (imageId != null) {
+            kept = images.findById(imageId)
+                    .filter(image -> image.getProductId() == null
+                            && (image.getCouponId() == null || couponId.equals(image.getCouponId())))
+                    .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "imageId", "올린 그림을 찾을 수 없습니다. 다시 올려 주세요."));
+            kept.belongToCoupon(couponId);
+        }
+        var keptId = kept == null ? null : kept.getId();
+        delete(images.findByCouponId(couponId).stream().filter(image -> !image.getId().equals(keptId)).toList());
+        return kept == null ? null : kept.getStoredName();
+    }
+
     @JobLabel("안 쓰는 쇼핑몰 이미지 지우기")
     @Scheduled(fixedDelayString = "${javaboard.editor.cleanup-interval:1h}")
     @Transactional

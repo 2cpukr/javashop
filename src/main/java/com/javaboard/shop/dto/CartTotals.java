@@ -5,9 +5,11 @@ import java.util.stream.Collectors;
 
 /**
  * The money of a cart or an order in won: goods, installation, shipping (each product's fee once, however many; none
- * when the goods reach the shop's free-shipping amount) and what coupons took off.
+ * when the goods reach the shop's free-shipping amount), the extra fee of the address's region (charged even with free
+ * shipping) and what coupons took off.
  */
-public record CartTotals(long goods, long installation, long shippingFee, long freeShippingOver, long discount) {
+public record CartTotals(long goods, long installation, long shippingFee, long freeShippingOver, ExtraShipping extra,
+                         long discount) {
 
     /** {@code freeShippingOver}: the goods amount from which shipping is free (0: never). */
     public static CartTotals of(List<CartLine> lines, long freeShippingOver) {
@@ -16,11 +18,20 @@ public record CartTotals(long goods, long installation, long shippingFee, long f
         var shipping = lines.stream().filter(line -> line.shippingFee() > 0)
                 .collect(Collectors.toMap(CartLine::productId, CartLine::shippingFee, (a, b) -> a))
                 .values().stream().mapToLong(Long::longValue).sum();
-        return new CartTotals(goods, installation, shipping, Math.max(freeShippingOver, 0), 0);
+        return new CartTotals(goods, installation, shipping, Math.max(freeShippingOver, 0), ExtraShipping.NONE, 0);
     }
 
     public CartTotals withDiscount(long discount) {
-        return new CartTotals(goods, installation, shippingFee, freeShippingOver, discount);
+        return new CartTotals(goods, installation, shippingFee, freeShippingOver, extra, discount);
+    }
+
+    /** The totals sent to an address in a region with an extra fee. */
+    public CartTotals withExtra(ExtraShipping extra) {
+        return new CartTotals(goods, installation, shippingFee, freeShippingOver, extra, discount);
+    }
+
+    public long extraShipping() {
+        return extra.fee();
     }
 
     /** Whether the goods reached the free-shipping amount (and there was a fee to waive). */
@@ -44,6 +55,6 @@ public record CartTotals(long goods, long installation, long shippingFee, long f
     }
 
     public long total() {
-        return goods + installation + shipping() - discount;
+        return goods + installation + shipping() + extra.fee() - discount;
     }
 }

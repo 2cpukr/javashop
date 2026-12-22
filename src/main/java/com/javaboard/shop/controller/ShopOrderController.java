@@ -4,9 +4,12 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.dto.CartLine;
 import com.javaboard.shop.dto.CartTotals;
+import com.javaboard.shop.dto.CouponChoice;
+import com.javaboard.shop.dto.PricePreview;
 import com.javaboard.shop.dto.OrderRequest;
 import com.javaboard.shop.service.ShopCart;
 import com.javaboard.shop.service.ShopOrders;
+import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -17,22 +20,29 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.List;
 
-/** The order form, placing an order (bank transfer), "내 주문" and canceling an unpaid order. Members only. */
+/**
+ * The order form (with its coupons and the price as the address and coupons change), placing an order (bank transfer),
+ * "내 주문" and canceling an unpaid order. Members only.
+ */
 @Controller
 public class ShopOrderController {
 
     private final ShopCart cart;
     private final ShopOrders orders;
     private final ShopSettings settings;
+    private final ShopPricing pricing;
 
-    public ShopOrderController(ShopCart cart, ShopOrders orders, ShopSettings settings) {
+    public ShopOrderController(ShopCart cart, ShopOrders orders, ShopSettings settings, ShopPricing pricing) {
         this.cart = cart;
         this.orders = orders;
         this.settings = settings;
+        this.pricing = pricing;
     }
 
     @GetMapping("/shop/order")
@@ -40,7 +50,7 @@ public class ShopOrderController {
         var userId = ShopMember.id(authentication);
         var saved = orders.savedAddress(userId).orElse(new Recipient("", "", "", "", ""));
         var request = new OrderRequest(saved.name(), saved.phone(), saved.postcode(), saved.address1(), saved.address2(),
-                null, null, saved.name(), true, false);
+                null, null, saved.name(), true, false, CouponChoice.NONE);
         return showForm(userId, request, null, model);
     }
 
@@ -53,16 +63,34 @@ public class ShopOrderController {
                         @RequestParam(required = false) String depositorName,
                         @RequestParam(defaultValue = "false") boolean keepAddress,
                         @RequestParam(defaultValue = "false") boolean agree,
+                        @RequestParam(required = false) List<String> lineCoupon,
+                        @RequestParam(required = false) Long orderCoupon,
+                        @RequestParam(required = false) Long shippingCoupon,
+                        @RequestParam(required = false) Long installCoupon,
                         Authentication authentication, Model model) {
         var userId = ShopMember.id(authentication);
         var request = new OrderRequest(name, phone, postcode, address1, address2, installDate, installRequest,
-                depositorName, keepAddress, agree);
+                depositorName, keepAddress, agree,
+                CouponChoice.ofForm(lineCoupon, orderCoupon, shippingCoupon, installCoupon));
         try {
             var order = orders.place(userId, request);
             return "redirect:/shop/orders/" + order.getId() + "?placed";
         } catch (BusinessException refused) {
             return showForm(userId, request, refused.getMessage(), model);
         }
+    }
+
+    /** The order form's totals as the postcode and coupons change (the form posts itself here; nothing is saved). */
+    @PostMapping("/shop/order/price")
+    @ResponseBody
+    public PricePreview price(@RequestParam(required = false) String postcode,
+                              @RequestParam(required = false) List<String> lineCoupon,
+                              @RequestParam(required = false) Long orderCoupon,
+                              @RequestParam(required = false) Long shippingCoupon,
+                              @RequestParam(required = false) Long installCoupon, Authentication authentication) {
+        var userId = ShopMember.id(authentication);
+        return pricing.preview(userId, cart.lines(userId), postcode,
+                CouponChoice.ofForm(lineCoupon, orderCoupon, shippingCoupon, installCoupon));
     }
 
     @GetMapping("/shop/orders")
@@ -94,12 +122,24 @@ public class ShopOrderController {
             return "redirect:/shop/cart";
         }
         model.addAttribute("lines", lines);
-        model.addAttribute("totals", CartTotals.of(lines));
+        var priced = priceOrNot(userId, lines, request);
+        model.addAttribute("totals", priced);
+        model.addAttribute("coupons", pricing.options(userId, lines));
+        model.addAttribute("chosen", request.coupons());
         model.addAttribute("installation", lines.stream().anyMatch(CartLine::install));
         model.addAttribute("consentNeeded", orders.consentNeeded(userId));
         model.addAttribute("earliestInstall", orders.today().plusDays(1));
         model.addAttribute("form", request);
         model.addAttribute("error", error);
         return "shop/order";
+    }
+
+    /** The form's totals with its coupons; without them when they cannot be used (the error already says why). */
+    private CartTotals priceOrNot(Long userId, List<CartLine> lines, OrderRequest request) {
+        try {
+            return pricing.price(userId, lines, request.postcode(), request.coupons()).totals();
+        } catch (BusinessException refused) {
+            return pricing.totals(lines, request.postcode());
+        }
     }
 }

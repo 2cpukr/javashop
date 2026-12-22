@@ -1,19 +1,59 @@
 "use strict";
 
-// The shop's settings screen, saved with PUT /api/admin/shop/settings.
+// The shop's settings screen, saved with PUT /api/admin/shop/settings, and its regions with an extra shipping fee.
 const request = window.adminApi.client("../api/admin/shop/settings");
+const regions = window.adminApi.client("../api/admin/shop/shipping-regions");
 const form = document.querySelector("#shop-settings-form");
+const number = field => field.value.trim() === "" ? null : Number(field.value);
 
 window.adminApi.saveForm(form, {
     errors: document.querySelector("#shop-settings-errors"),
-    labels: { name: "쇼핑몰 이름", bankAccount: "입금 계좌", depositDays: "입금 기한" },
+    labels: {
+        name: "쇼핑몰 이름", bankAccount: "입금 계좌", depositDays: "입금 기한", freeShippingOver: "무료 배송 기준 금액",
+        signupAmount: "가입 쿠폰 할인 금액", signupMinOrder: "가입 쿠폰 최소 주문 금액", signupDays: "가입 쿠폰 쓸 수 있는 날"
+    },
     send: () => request("", {
         method: "PUT",
         json: {
             name: form.elements.name.value,
             bankAccount: form.elements.bankAccount.value,
-            depositDays: form.elements.depositDays.value.trim() === "" ? null : Number(form.elements.depositDays.value)
+            depositDays: number(form.elements.depositDays),
+            freeShippingOver: number(form.elements.freeShippingOver),
+            signupCoupon: form.querySelector('input[name="signupCoupon"]:checked')?.value === "true",
+            signupAmount: number(form.elements.signupAmount),
+            signupMinOrder: number(form.elements.signupMinOrder),
+            signupDays: number(form.elements.signupDays)
         }
     }),
     done: "쇼핑몰 설정을 저장했습니다."
+});
+
+window.adminDialogs.editor({
+    dialog: document.querySelector("#region-dialog"),
+    title: document.querySelector("#region-title"),
+    titles: { create: "지역 추가", edit: "지역 수정" },
+    createButton: "#open-create",
+    editButtons: ".edit-region",
+    errors: document.querySelector("#region-errors"),
+    submit: document.querySelector("#region-submit"),
+    labels: { name: "지역 이름", zipFrom: "우편번호 시작", zipTo: "우편번호 끝", fee: "추가 금액" },
+    fill(fields, data) {
+        if (data) {
+            fields.name.value = data.name;
+            fields.zipFrom.value = data.zipFrom;
+            fields.zipTo.value = data.zipTo;
+            fields.fee.value = data.fee;
+        }
+    },
+    save: (id, fields) => regions(id ? encodeURIComponent(id) : "", {
+        method: id ? "PUT" : "POST",
+        json: { name: fields.name.value, zipFrom: fields.zipFrom.value.trim(), zipTo: fields.zipTo.value.trim(), fee: number(fields.fee) }
+    }),
+    doneMessage: (fields, adding) => `지역 "${fields.name.value.trim()}"을(를) ${adding ? "추가" : "저장"}했습니다.`
+});
+
+window.adminDialogs.confirmDelete({
+    buttons: ".delete-region",
+    action: id => regions(encodeURIComponent(id), { method: "DELETE" }),
+    doneMessage: name => `지역 "${name}"을(를) 지웠습니다.`
 });

@@ -17,7 +17,7 @@ public record ShopSettingsRequest(
         @Max(value = 30, message = "입금 기한은 1일부터 30일까지입니다.") Integer depositDays,
         @Min(value = 1, message = "무료 배송 기준 금액은 1원 이상입니다.")
         @Max(value = 100_000_000, message = "무료 배송 기준 금액이 너무 큽니다.") Long freeShippingOver,
-        boolean signupCoupon,
+        Boolean signupCoupon,
         @Min(value = 1, message = "가입 쿠폰 할인 금액은 1원 이상입니다.")
         @Max(value = 10_000_000, message = "가입 쿠폰 할인 금액이 너무 큽니다.") Long signupAmount,
         @Min(value = 1, message = "가입 쿠폰 최소 주문 금액은 1원 이상입니다.")
@@ -27,7 +27,7 @@ public record ShopSettingsRequest(
 
     /** The sign-up coupon's terms as the screen sent them. */
     public SignupTerms signupTerms() {
-        return new SignupTerms(signupCoupon, signupAmount, signupMinOrder, signupDays);
+        return new SignupTerms(Boolean.TRUE.equals(signupCoupon), signupAmount, signupMinOrder, signupDays);
     }
 
     /** The sign-up coupon: on, won off, minimum order (null: none) and the days it can be used from sign-up. */

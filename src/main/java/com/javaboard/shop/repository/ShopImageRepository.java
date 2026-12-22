@@ -22,8 +22,5 @@ public interface ShopImageRepository extends JpaRepository<ShopImage, Long> {
     @Query("select i from ShopImage i where i.productId is null and i.couponId is null and i.createdAt < :before")
     List<ShopImage> findLooseBefore(Instant before);
 
-    @Query("select i from ShopImage i where i.id = :id and i.productId is null and i.couponId is null")
-    java.util.Optional<ShopImage> findLoose(Long id);
-
     List<ShopImage> findByCouponId(Long couponId);
 }

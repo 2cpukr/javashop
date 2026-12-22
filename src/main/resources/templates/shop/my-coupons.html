@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('내 쿠폰함')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main shop-narrow">
+    <div class="shop-heading"><h1>내 쿠폰함</h1></div>
+    <nav class="shop-tabs" aria-label="쿠폰">
+        <a th:href="@{/shop/my-coupons}" th:attr="aria-current=${past} ? null : 'page'" th:text="'쓸 수 있는 쿠폰 ' + ${box.usable().size()}">쓸 수 있는 쿠폰</a>
+        <a th:href="@{/shop/my-coupons(past)}" th:attr="aria-current=${past} ? 'page' : null">쓴 쿠폰·지난 쿠폰</a>
+        <a th:href="@{/shop/coupons}">쿠폰존 가기 →</a>
+    </nav>
+    <th:block th:unless="${past}">
+        <p th:if="${box.usable().empty}" class="shop-empty">쓸 수 있는 쿠폰이 없어요.</p>
+        <div class="shop-coupon-grid">
+            <article th:each="coupon : ${box.usable()}" class="shop-coupon-card">
+                <div class="shop-coupon-off"><b th:text="${coupon.discountShort()}">10%</b><span th:text="${coupon.appliesTo()}">주문 금액</span></div>
+                <div class="shop-coupon-body">
+                    <h2 th:text="${coupon.name()}">쿠폰</h2>
+                    <span class="shop-muted" th:unless="${coupon.terms().isEmpty()}" th:text="${coupon.terms()}">조건</span>
+                    <span class="shop-muted" th:text="${coupon.endsOn()} + '까지'">기한</span>
+                </div>
+            </article>
+        </div>
+    </th:block>
+    <th:block th:if="${past}">
+        <p th:if="${box.past().empty}" class="shop-empty">쓴 쿠폰이나 지난 쿠폰이 없어요.</p>
+        <div class="shop-coupon-grid">
+            <article th:each="coupon : ${box.past()}" class="shop-coupon-card used">
+                <div class="shop-coupon-off"><b th:text="${coupon.discountShort()}">10%</b><span th:text="${coupon.appliesTo()}">주문 금액</span></div>
+                <div class="shop-coupon-body">
+                    <h2 th:text="${coupon.name()}">쿠폰</h2>
+                    <span class="shop-muted" th:if="${coupon.used()}" th:text="'사용함 · ' + ${#numbers.formatInteger(coupon.discount(), 1, 'COMMA')} + '원 할인'">사용함</span>
+                    <span class="shop-muted" th:unless="${coupon.used()}" th:text="${coupon.endsOn()} + '에 끝남'">끝남</span>
+                </div>
+            </article>
+        </div>
+    </th:block>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

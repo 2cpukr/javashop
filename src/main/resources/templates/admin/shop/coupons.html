@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'shop-coupons')}">
+<head>
+    <title th:text="'쿠폰 | ' + ${@generalSiteSettings.title()}">쿠폰 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/shop-ui/coupons.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6">
+            <h1 class="admin-title">쿠폰</h1>
+            <p class="mt-1 text-sm text-slate-500">회원에게 쿠폰을 바로 주거나(발행한 쿠폰), 쿠폰존에 올려 회원이 받아 가게 합니다. 회원은 주문서에서 상품마다 하나,
+                주문 금액·배송비·설치비에 하나씩 고릅니다. 주문이 취소되면 쓴 쿠폰은 돌아갑니다. 회원가입 쿠폰은 쇼핑몰 설정에서 정합니다.</p>
+        </header>
+
+        <section class="admin-card" aria-labelledby="list-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                    <h2 id="list-title" class="text-base font-semibold text-slate-900" th:text="${zone} ? '쿠폰존' : '발행한 쿠폰'">발행한 쿠폰</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">총 <span class="coupon-total" th:text="${coupons.totalElements}">0</span>개</p>
+                </div>
+                <div class="flex flex-wrap items-end gap-2">
+                    <form method="get" th:action="@{/admin/shop-coupons}" class="flex items-end gap-2">
+                        <input th:if="${zone}" type="hidden" name="tab" value="zone">
+                        <label class="text-sm"><span class="sr-only">쿠폰 이름이나 회원 아이디</span>
+                            <input name="q" th:value="${q}" maxlength="50" autocomplete="off" placeholder="쿠폰 이름·회원 아이디"
+                                   class="block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </label>
+                        <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
+                    </form>
+                    <button data-manage type="button" id="open-create"
+                            class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                            th:text="${zone} ? '쿠폰존에 올리기' : '쿠폰 발행'">쿠폰 발행</button>
+                </div>
+            </div>
+            <nav class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="쿠폰 목록">
+                <a th:href="@{/admin/shop-coupons}" th:aria-current="${!zone} ? 'page' : null"
+                   th:classappend="${!zone} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">발행한 쿠폰</a>
+                <a th:href="@{/admin/shop-coupons(tab='zone')}" th:aria-current="${zone} ? 'page' : null"
+                   th:classappend="${zone} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">쿠폰존</a>
+            </nav>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="쿠폰 목록 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">쿠폰 이름</th>
+                        <th scope="col" class="px-4 py-3">종류</th>
+                        <th scope="col" class="px-4 py-3">할인</th>
+                        <th scope="col" class="px-4 py-3" th:text="${zone} ? '올려 두는 기간' : '받은 회원'">받은 회원</th>
+                        <th scope="col" class="px-4 py-3" th:text="${zone} ? '받은 뒤 쓸 기한' : '쓸 수 있는 기간'">쓸 수 있는 기간</th>
+                        <th scope="col" class="px-4 py-3 text-right" th:text="${zone} ? '받은 회원' : '쓴 회원'">쓴 회원</th>
+                        <th scope="col" class="px-4 py-3">상태</th>
+                        <th scope="col" class="admin-table-actions">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="coupon : ${coupons}" class="coupon-row">
+                        <td class="px-4 py-3 font-medium text-slate-900">
+                            <span th:text="${coupon.name()}">첫 주문 10% 할인</span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600" th:text="${coupon.appliesTo() == coupon.kindLabel()} ? ${coupon.kindLabel()} : ${coupon.kindLabel() + ' · ' + coupon.appliesTo()}">주문 금액 할인</td>
+                        <td class="px-4 py-3 text-slate-900">
+                            <span th:text="${coupon.discountLabel()}">10%</span>
+                            <span th:if="${!coupon.condition().isEmpty()}" class="block text-xs text-slate-500" th:text="${coupon.condition()}">50,000원 이상 주문</span>
+                        </td>
+                        <td th:if="${zone}" class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-600" th:text="${coupon.startsOn() + ' ~ ' + coupon.endsOn()}">2027-01-01 ~ 2027-01-31</td>
+                        <td th:unless="${zone}" class="px-4 py-3 text-slate-600" th:text="${coupon.member()}">전체 회원</td>
+                        <td th:if="${zone}" class="px-4 py-3 tabular-nums text-slate-600" th:text="${coupon.validDays() + '일'}">30일</td>
+                        <td th:unless="${zone}" class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-600"
+                            th:text="${coupon.startsOn() != null} ? ${coupon.startsOn() + ' ~ ' + coupon.endsOn()} : ${'받은 날부터 ' + coupon.validDays() + '일'}">2027-01-01 ~ 2027-03-31</td>
+                        <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${zone} ? ${coupon.got() + '명'} : ${coupon.used() + '명'}">0명</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+                                  th:classappend="${coupon.stateColor() == 'emerald'} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : (${coupon.stateColor() == 'sky'} ? 'bg-sky-50 text-sky-700 ring-sky-200' : 'bg-slate-100 text-slate-600 ring-slate-200')"
+                                  th:text="${coupon.state()}">사용 중</span>
+                        </td>
+                        <td class="admin-table-actions">
+                            <button th:if="${coupon.source() != 'SIGNUP'}" data-manage type="button"
+                                    class="edit-coupon mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${coupon.id()},data-name=${coupon.name()},data-starts-on=${coupon.startsOn()},data-ends-on=${coupon.endsOn()},data-valid-days=${coupon.validDays()},data-image-url=${coupon.imageUrl()},data-summary=${coupon.kindLabel() + ' · ' + coupon.discountLabel() + ' · ' + coupon.member()}">수정</button>
+                            <button data-manage type="button"
+                                    class="delete-coupon inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${coupon.id()},data-name=${coupon.name()}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${coupons.isEmpty()}">
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500" th:text="${zone} ? '쿠폰존에 올린 쿠폰이 없습니다.' : '발행한 쿠폰이 없습니다.'">발행한 쿠폰이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="coupon-dialog" aria-labelledby="coupon-title" class="w-full max-w-2xl admin-dialog">
+        <form id="coupon-form" method="dialog" novalidate class="p-6"
+              th:attr="data-source=${zone} ? 'ZONE' : 'ISSUE',data-upload=@{/admin/shop-coupon-images}">
+            <h2 id="coupon-title" class="text-lg font-semibold text-slate-900">쿠폰 발행</h2>
+            <div th:replace="~{admin/dialogs :: errors('coupon-errors')}"></div>
+            <p id="coupon-summary" class="mt-3 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-600" hidden></p>
+            <div class="mt-4 grid gap-x-4 gap-y-4 sm:grid-cols-2">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">쿠폰 이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="name" required maxlength="100" autocomplete="off" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">회원의 쿠폰함과 주문서에 보입니다.</span>
+                </label>
+                <div th:unless="${zone}" class="discount-only">
+                    <span class="text-sm font-medium text-slate-700">받는 회원<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <div class="mt-1 flex flex-wrap gap-x-4 text-sm">
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="whom" value="one" checked> 한 회원</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="whom" value="all"> 전체 회원</label>
+                    </div>
+                    <input name="username" maxlength="50" autocomplete="off" placeholder="회원 아이디" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">전체 회원은 지금과 앞으로 가입하는 회원 모두에게 한 장씩입니다.</span>
+                </div>
+                <fieldset class="discount-only sm:col-span-2">
+                    <legend class="text-sm font-medium text-slate-700">쿠폰 종류<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
+                    <div class="mt-1 flex flex-wrap gap-x-4 text-sm">
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="kind" value="PRODUCT" checked> 상품 할인</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="kind" value="CATEGORY"> 분류 할인</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="kind" value="ORDER"> 주문 금액 할인</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="kind" value="SHIPPING"> 배송비 할인</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="kind" value="INSTALL"> 설치비 할인</label>
+                    </div>
+                </fieldset>
+                <label class="discount-only target-product block">
+                    <span class="text-sm font-medium text-slate-700">할인할 상품<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <select name="productId" class="admin-input">
+                        <option value="">고르세요</option>
+                        <option th:each="product : ${products}" th:value="${product.id()}" th:text="${product.name()}">1U 랙 서버</option>
+                    </select>
+                </label>
+                <label class="discount-only target-category block" hidden>
+                    <span class="text-sm font-medium text-slate-700">할인할 분류<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <select name="categoryId" class="admin-input">
+                        <option value="">고르세요</option>
+                        <option th:each="category : ${categories}" th:value="${category.id()}" th:text="${category.name()}">서버</option>
+                    </select>
+                </label>
+                <div class="discount-only">
+                    <span class="text-sm font-medium text-slate-700">할인 방식<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <div class="mt-1 flex flex-wrap gap-x-4 text-sm">
+                        <label class="inline-flex items-center gap-1.5"><input type="radio" name="rate" value="false" checked> 금액(원)</label>
+                        <label class="inline-flex items-center gap-1.5 rate-choice"><input type="radio" name="rate" value="true"> 비율(%)</label>
+                    </div>
+                    <span class="shipping-note mt-1 block text-xs text-slate-500" hidden>배송비 할인은 금액으로만 정합니다.</span>
+                </div>
+                <label class="discount-only block">
+                    <span class="text-sm font-medium text-slate-700"><span class="amount-label">할인 금액(원)</span><span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="amount" type="number" min="1" inputmode="numeric" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">할인할 곳의 금액보다 크면 그 금액만큼만 빠집니다.</span>
+                </label>
+                <label class="discount-only rate-only block" hidden>
+                    <span class="text-sm font-medium text-slate-700">최대 할인 금액(원)</span>
+                    <input name="maxDiscount" type="number" min="1" inputmode="numeric" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">비우면 제한이 없습니다.</span>
+                </label>
+                <label class="discount-only rate-only block" hidden>
+                    <span class="text-sm font-medium text-slate-700">버림 단위</span>
+                    <select name="roundUnit" class="admin-input">
+                        <option value="1">1원</option>
+                        <option value="10">10원</option>
+                        <option value="100" selected>100원</option>
+                        <option value="1000">1,000원</option>
+                    </select>
+                    <span class="mt-1 block text-xs text-slate-500">비율로 나온 금액의 끝자리를 버립니다.</span>
+                </label>
+                <label class="discount-only block">
+                    <span class="text-sm font-medium text-slate-700">최소 주문 금액(원)</span>
+                    <input name="minOrder" type="number" min="1" inputmode="numeric" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">상품·분류 할인은 그 상품 금액, 나머지는 상품 금액 합계와 견줍니다. 비우면 제한이 없습니다.</span>
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700" th:text="${zone} ? '올리는 날' : '시작일'">시작일</span>
+                    <input name="startsOn" type="date" required class="admin-input">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700" th:text="${zone} ? '내리는 날' : '끝나는 날'">끝나는 날</span>
+                    <input name="endsOn" type="date" required class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">이날 밤 12시까지입니다.</span>
+                </label>
+                <label th:if="${zone}" class="block">
+                    <span class="text-sm font-medium text-slate-700">받은 뒤 쓸 수 있는 날<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="validDays" type="number" min="1" max="365" inputmode="numeric" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">받은 날부터 며칠 동안 쓸 수 있는지 정합니다.</span>
+                </label>
+                <div th:if="${zone}" class="block">
+                    <span class="text-sm font-medium text-slate-700">쿠폰 그림</span>
+                    <input name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="mt-1 block text-sm">
+                    <input type="hidden" name="imageId">
+                    <input type="hidden" name="removeImage" value="false">
+                    <span id="image-status" class="mt-1 block text-xs text-slate-500">쿠폰존에 보이는 그림이에요. 없으면 글자로 보입니다.</span>
+                    <img id="image-preview" hidden alt="쿠폰 그림 미리보기" class="mt-2 max-h-40 rounded border border-slate-200 bg-slate-50 object-contain">
+                    <button type="button" id="image-remove" hidden class="mt-2 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">그림 빼기</button>
+                </div>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('coupon-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">쿠폰 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 쿠폰을 지울까요?
+                회원이 더는 쓰거나 받을 수 없고, 이미 쓴 주문의 할인은 그대로입니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

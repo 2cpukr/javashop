@@ -23,6 +23,8 @@
             <span th:text="${#numbers.formatInteger(item.unitPrice * item.quantity + item.installFee * item.quantity, 1, 'COMMA')} + '원'">0원</span>
         </div>
         <div class="shop-sum-row"><span>배송비</span><span th:text="${#numbers.formatInteger(order.shippingTotal, 1, 'COMMA')} + '원'">0원</span></div>
+        <div class="shop-sum-row" th:if="${order.extraShipping > 0}"><span th:text="'추가 배송비' + (${order.extraShippingRegion} == null ? '' : ' (' + ${order.extraShippingRegion} + ')')">추가 배송비</span><span th:text="${#numbers.formatInteger(order.extraShipping, 1, 'COMMA')} + '원'">0원</span></div>
+        <div class="shop-sum-row minus" th:if="${order.discountTotal > 0}"><span>쿠폰 할인</span><span th:text="'-' + ${#numbers.formatInteger(order.discountTotal, 1, 'COMMA')} + '원'">-0원</span></div>
         <div class="shop-sum-row total"><span>결제 금액</span><span th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</span></div>
     </section>
     <section class="shop-box">

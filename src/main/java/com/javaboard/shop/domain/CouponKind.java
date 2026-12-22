@@ -20,6 +20,16 @@ public enum CouponKind {
         return label;
     }
 
+    /** What it takes off: "1U 랙 서버" (the product or category), "주문 금액", "배송비", "설치비". */
+    public String appliesTo(String targetName) {
+        return switch (this) {
+            case PRODUCT, CATEGORY -> targetName == null ? label : targetName;
+            case ORDER -> "주문 금액";
+            case SHIPPING -> "배송비";
+            case INSTALL -> "설치비";
+        };
+    }
+
     /** Whether it is used on one cart line (a product, or a product of a category). */
     public boolean perLine() {
         return perLine;

@@ -7,6 +7,7 @@ import java.util.List;
 public record CouponBox(List<UsableCoupon> usable, List<Past> past) {
 
     /** A used or ended coupon: its name, product or category, discount, last day, and what it took off if used. */
-    public record Past(String name, String appliesTo, String discountLabel, LocalDate endsOn, boolean used, long discount) {
+    public record Past(String name, String appliesTo, String discountLabel, String discountShort, LocalDate endsOn,
+                       boolean used, long discount) {
     }
 }

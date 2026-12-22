@@ -265,6 +265,6 @@ class ShopAdminWebTest extends WebIntegrationTest {
         orderedProduct = product.getId();
         cart.add(userId, product.getId(), false, quantity);
         return shopOrders.place(userId, new OrderRequest("받는 관리", "010-1111-2222", "06000", "서울시 관리로 1", null,
-                null, null, "관리입금자", false, true)).getId();
+                null, null, "관리입금자", false, true, null)).getId();
     }
 }

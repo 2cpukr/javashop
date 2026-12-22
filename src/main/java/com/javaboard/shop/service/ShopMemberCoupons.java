@@ -48,8 +48,20 @@ public class ShopMemberCoupons {
         this.support = support;
     }
 
-    LocalDate today() {
+    public LocalDate today() {
         return LocalDate.now(support.timeZone().zone());
+    }
+
+    /** Coupon id to {how many members got it, how many used it}. */
+    @Transactional(readOnly = true)
+    public Map<Long, long[]> counts(List<Long> couponIds) {
+        var counts = new HashMap<Long, long[]>();
+        if (!couponIds.isEmpty()) {
+            for (var row : memberCoupons.countByCoupon(couponIds)) {
+                counts.put((Long) row[0], new long[]{((Number) row[1]).longValue(), ((Number) row[2]).longValue()});
+            }
+        }
+        return counts;
     }
 
     /** The coupons the member can use today, the soonest to end first. */
@@ -85,7 +97,8 @@ public class ShopMemberCoupons {
             var coupon = pastCoupons.get(row.getCouponId());
             if (coupon != null) {
                 gone.add(new CouponBox.Past(coupon.getName(), names.getOrDefault(coupon.getId(), ""),
-                        coupon.discount().label(), row.getEndsOn(), row.getOrderId() != null, row.getDiscount()));
+                        coupon.discount().label(), coupon.discount().shortLabel(), row.getEndsOn(), row.getOrderId() != null,
+                        row.getDiscount()));
             }
         }
         return new CouponBox(usable(userId), gone);
@@ -117,6 +130,16 @@ public class ShopMemberCoupons {
         }
         memberCoupons.save(new ShopMemberCoupon(couponId, userId, today, lastDay(today, coupon.getValidDays())));
         support.audit().recordMemberAction(ShopAuditAction.SHOP_COUPON_TAKE, member, "coupon=" + couponId);
+    }
+
+    /** Puts a coupon issued to one member in their box for its dates, or moves the dates of it while unused. */
+    void issueTo(ShopCoupon coupon) {
+        memberCoupons.findByCouponIdAndUserId(coupon.getId(), coupon.getUserId()).ifPresentOrElse(row -> {
+            if (row.getOrderId() == null) {
+                row.movePeriod(coupon.getStartsOn(), coupon.getEndsOn());
+            }
+        }, () -> memberCoupons.save(new ShopMemberCoupon(coupon.getId(), coupon.getUserId(), coupon.getStartsOn(),
+                coupon.getEndsOn())));
     }
 
     /** Puts a coupon in a member's box from today for its days (the sign-up coupon); nothing if they have it. */

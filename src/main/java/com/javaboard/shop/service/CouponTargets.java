@@ -49,6 +49,27 @@ public class CouponTargets {
         return names;
     }
 
+    @Transactional(readOnly = true)
+    public boolean productExists(Long id) {
+        return products.existsById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean categoryExists(Long id) {
+        return categories.existsById(id);
+    }
+
+    /** The products and categories the coupon dialog offers. */
+    @Transactional(readOnly = true)
+    public List<CategoryItem> productChoices() {
+        return products.findNames();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CategoryItem> categoryChoices() {
+        return categories.findItems();
+    }
+
     /** The coupons as members use them, each with its last day. */
     public List<UsableCoupon> usable(Collection<ShopCoupon> coupons, Function<ShopCoupon, LocalDate> endsOn) {
         var names = names(coupons);
