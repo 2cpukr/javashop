@@ -1,5 +1,6 @@
 package com.javaboard.shop.controller;
 
+import com.javaboard.service.request.RequestKeys;
 import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.dto.CartLine;
 import com.javaboard.shop.dto.CartTotals;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,9 +36,11 @@ public class ShopMemberApiController {
 
     private final ShopCart cart;
     private final ShopOrders orders;
+    private final RequestKeys requestKeys;
     private final ShopSettings settings;
 
-    public ShopMemberApiController(ShopCart cart, ShopOrders orders, ShopSettings settings) {
+    public ShopMemberApiController(ShopCart cart, ShopOrders orders, ShopSettings settings, RequestKeys requestKeys) {
+        this.requestKeys = requestKeys;
         this.cart = cart;
         this.orders = orders;
         this.settings = settings;
@@ -78,10 +82,17 @@ public class ShopMemberApiController {
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponse place(@RequestBody OrderRequest request, Authentication authentication) {
+    public OrderResponse place(@RequestBody OrderRequest request, Authentication authentication,
+                               @RequestHeader(name = RequestKeys.HEADER, required = false) String key) {
         var userId = ShopMember.id(authentication);
-        var order = orders.place(userId, request);
-        return one(userId, order.getId());
+        // Only the order number is kept with the key (no address or phone); the order is read again for the answer.
+        var placed = requestKeys.once(userId, key, "shop-order", PlacedOrder.class,
+                () -> new PlacedOrder(orders.place(userId, request).getId()));
+        return one(userId, placed.id());
+    }
+
+    /** What a request key keeps of a placed order. */
+    record PlacedOrder(Long id) {
     }
 
     @GetMapping("/orders")

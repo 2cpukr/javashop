@@ -1,5 +1,6 @@
 package com.javaboard.shop;
 
+import com.javaboard.service.request.RequestKeys;
 import com.javaboard.shop.domain.OrderStatus;
 import com.javaboard.shop.domain.ShopCategory;
 import com.javaboard.shop.domain.ShopProduct;
@@ -169,13 +170,30 @@ class ShopOrderWebTest extends WebIntegrationTest {
         assertThat(appCall("GET", "/api/v1/shop/order-form", token, null).body()).contains("\"consentNeeded\":true");
 
         var tomorrow = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(2);
-        var placed = appCall("POST", "/api/v1/shop/orders", token, """
+        var order = """
                 {"name":"앱 받는 분","phone":"010-1234-5678","postcode":"06000","address1":"서울시 앱로 1",
-                 "installDate":"%s","depositorName":"앱입금","keepAddress":false,"agree":true}""".formatted(tomorrow));
+                 "installDate":"%s","depositorName":"앱입금","keepAddress":false,"agree":true}""".formatted(tomorrow);
+        var key = java.util.UUID.randomUUID().toString();
+        var placed = placeWithKey(token, key, order);
         assertThat(placed.statusCode()).isEqualTo(201);
         assertThat(placed.body()).contains("\"status\":\"AWAITING_DEPOSIT\"", "\"total\":1100000", "\"cancelable\":true");
+        // Sent again with the same key (no answer reached the app): the same order, not a second one.
+        var again = placeWithKey(token, key, order);
+        assertThat(again.statusCode()).isEqualTo(201);
+        assertThat(com.jayway.jsonpath.JsonPath.<Integer>read(again.body(), "$.id"))
+                .isEqualTo(com.jayway.jsonpath.JsonPath.<Integer>read(placed.body(), "$.id"));
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_orders WHERE user_id = ?", Integer.class,
+                members().id(user))).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT answer FROM request_keys WHERE request = 'shop-order'",
+                String.class)).doesNotContain("010-1234-5678", "앱로");
         assertThat(appCall("GET", "/api/v1/shop/orders", token, null).body()).contains("주문용 1U 서버");
         assertThat(appCall("GET", "/api/v1/shop/cart", null, null).statusCode()).isEqualTo(401);
+    }
+
+    private HttpResponse<String> placeWithKey(String token, String key, String body) throws Exception {
+        return send(request("/api/v1/shop/orders").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header(HttpHeaders.CONTENT_TYPE, "application/json").header(RequestKeys.HEADER, key)
+                .POST(HttpRequest.BodyPublishers.ofString(body)));
     }
 
     private Map<String, String> orderFields(boolean installation) {
