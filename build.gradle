@@ -1,0 +1,56 @@
+plugins {
+    id 'java-library'
+    id 'org.springframework.boot'
+    id 'io.spring.dependency-management'
+}
+
+// javashop: javaboard 위에 얹는 쇼핑몰 모듈. 사이트 저장소(예: 2cpu-custom)가 의존성 com.javaboard:javashop으로 넣으면
+// 쇼핑몰이 켜지고, 빼면 쇼핑몰이 없는 사이트가 됩니다(README "사이트에 넣기").
+group = 'com.javaboard'
+version = '0.0.01-beta'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // The core: javaboard from the folder named in settings.gradle, built together with this repository. A site that
+    // adds javashop already has javaboard, so it is compileOnly here and comes from the site at run time.
+    compileOnly 'com.javaboard:javaboard'
+    // What shop code compiles against (controllers, screens, JPA, validation, security). Versions come from Spring Boot.
+    compileOnly 'org.springframework.boot:spring-boot-starter-webmvc'
+    compileOnly 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    compileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
+    compileOnly 'org.springframework.boot:spring-boot-starter-validation'
+    compileOnly 'org.springframework.boot:spring-boot-starter-security'
+    compileOnly 'org.springframework.boot:spring-boot-starter-flyway'
+
+    // Tests run javaboard with the shop, on an in-memory H2 database (src/test/resources/config/application.yml).
+    testImplementation 'com.javaboard:javaboard'
+    testImplementation(testFixtures('com.javaboard:javaboard'))
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security'
+    testImplementation 'org.springframework.boot:spring-boot-starter-flyway'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'com.h2database:h2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// javashop is a library: a site builds the runnable jar. The plain jar is what sites depend on.
+tasks.named('bootJar') {
+    enabled = false
+}
+tasks.named('jar') {
+    archiveClassifier = ''
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

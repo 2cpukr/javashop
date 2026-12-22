@@ -1,3 +1,46 @@
 # javashop
 
-[javaboard](https://github.com/2cpukr/javaboard) 위에 얹는 쇼핑몰 모듈입니다. 쇼핑몰이 필요한 사이트만 넣습니다.
+[javaboard](https://github.com/2cpukr/javaboard) 위에 얹는 쇼핑몰 모듈입니다(그누보드와 영카트 같은 관계). 쇼핑몰이 필요한 사이트만 넣고, 필요 없는 사이트는 넣지 않습니다. javaboard(코어)는 고치지 않습니다.
+
+## 지금 상태
+
+뼈대만 있습니다: 빌드, 쇼핑몰 설정 표(`shop_settings`), 마이그레이션 순서, 테스트. 다음 차례는 쇼핑몰 관리자 입구(`/shop-admin`, javaboard 확장 지점), 상품·장바구니·주문·무통장 입금입니다.
+
+1차 범위(실물 상품 + 설치): 분류, 상품(사진·설명·가격·설치 같은 옵션·재고), 장바구니, 주문서(배송·설치 주소, 설치 희망일), 회원 구매, 무통장 입금(관리자 입금 확인)과 카드 PG 하나, 배송비·송장 번호, 설치 일정, 주문 상태(주문 → 입금 확인 → 준비 → 배송·설치 → 완료, 취소·반품·환불), 내 주문, 쇼핑몰 관리자(`/shop-admin`)와 월별 매출, 사업자 정보·약관.
+
+## 코어와 나누는 것
+
+- 같이 쓰는 것: 로그인 계정, 관리자 2단계 인증, 감사 로그, 화면 규칙(CSP 등).
+- 따로 두는 것: 쇼핑몰 설정(`shop_settings`), 배송지·연락처·환불 계좌 같은 쇼핑몰 개인정보(`shop_` 표에만), 쇼핑몰 약관·개인정보 동의, 쇼핑몰 관리자 권한. 사이트 관리자는 쇼핑몰 권한이 없으면 주문을 볼 수 없습니다.
+
+## 폴더
+
+```text
+javashop/
+├── src/main/java/com/javaboard/shop/     ← 쇼핑몰 코드(javaboard가 com.javaboard 아래를 찾으므로 따로 설정 없음)
+├── src/main/resources/db/migration/      ← 쇼핑몰 마이그레이션 V2000__부터, 표 이름은 shop_로 시작
+└── src/test/                             ← javaboard와 함께 띄우는 테스트(메모리 H2 DB)
+```
+
+## 빌드와 테스트
+
+javaboard를 옆 폴더에 받습니다(다른 곳이면 환경변수 `JAVABOARD_DIR`). Java 25가 필요합니다.
+
+```bash
+git clone https://github.com/2cpukr/javaboard
+git clone https://github.com/2cpukr/javashop
+cd javashop
+./gradlew build
+```
+
+javashop은 혼자 켜지는 jar를 만들지 않습니다. 사이트 저장소가 javaboard와 함께 넣어 한 jar로 빌드합니다.
+
+## 사이트에 넣기
+
+사이트 저장소(예: 2cpu-custom)의 `settings.gradle`에 `includeBuild('../javashop')`, `build.gradle`에 `implementation 'com.javaboard:javashop'`을 더합니다. 빼면 쇼핑몰이 없는 사이트가 됩니다. 커뮤니티가 필요 없는 쇼핑몰만의 사이트도 javaboard + javashop으로 빌드하고 게시판 기능을 쓰지 않으면 됩니다.
+
+javaboard의 버전은 고정하지 않고 main을 씁니다. CI는 javaboard main과 함께 빌드하고 테스트합니다.
+
+## 라이선스
+
+Apache License 2.0([LICENSE](LICENSE)).

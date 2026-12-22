@@ -1,0 +1,38 @@
+# 테스트에만 쓰는 설정(javaboard application.yml 위에 얹힘).
+# 메모리 H2 DB를 Spring 컨텍스트마다 새로 만들고 Hibernate가 표를 만듭니다(javaboard 테스트와 같은 방식).
+# 실제 DB(.env의 SPRING_DATASOURCE_*)를 가리키면 javaboard의 support/TestDatabaseGuard가 Hibernate보다 먼저 멈춥니다.
+logging:
+  level:
+    # 시험용 서버는 마지막 테스트 뒤에 꺼지고, 그때 남는 글은 Gradle이 화면에 보여 줍니다. 잘못된 것만 보이게 합니다.
+    org.springframework.boot.tomcat.GracefulShutdown: WARN
+    org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean: WARN
+    com.zaxxer.hikari.HikariDataSource: WARN
+spring:
+  datasource:
+    url: jdbc:h2:mem:javashop-test-${random.uuid}
+    username: sa
+    password: ""
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  session:
+    jdbc:
+      initialize-schema: embedded
+javaboard:
+  # 테스트 전용 고정 키(비밀 아님). javaboard 테스트 설정과 같은 값.
+  otp:
+    encryption-key: dGVzdC1vbmx5LW90cC1rZXktMzItYnl0ZXMtbG9uZyE=
+  attachment:
+    upload-dir: ${java.io.tmpdir}/javashop-test-attachments-${random.uuid}
+  # 모든 주소를 한 주소(127.0.0.1)에서 열어 보므로 요청·실패 한도를 끕니다(javaboard 테스트 설정과 같음).
+  web:
+    default-rate-limits: false
+  app:
+    default-rate-limits: false
+  mcp:
+    default-rate-limits: false
+  security:
+    audit:
+      max-failures-per-ip-per-minute: 100000
