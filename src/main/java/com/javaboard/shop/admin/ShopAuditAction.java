@@ -7,7 +7,17 @@ import com.javaboard.domain.audit.AuditLogKind;
 public enum ShopAuditAction implements AuditActionType {
     SHOP_ORDER_PLACE(AuditLogKind.MEMBER, "POST", "/shop/orders", "SHOP_ORDER"),
     SHOP_ORDER_CANCEL(AuditLogKind.MEMBER, "POST", "/shop/orders/{id}/cancel", "SHOP_ORDER"),
-    SHOP_ORDER_EXPIRE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER");
+    SHOP_ORDER_EXPIRE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
+    SHOP_ORDER_VIEW(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/info", "SHOP_ORDER"),
+    SHOP_ORDER_STATUS(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/orders/{id}/status", "SHOP_ORDER"),
+    SHOP_ORDER_ADMIN_CANCEL(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
+    SHOP_PRODUCT_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/products", "SHOP_PRODUCT"),
+    SHOP_PRODUCT_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/products/{id}", "SHOP_PRODUCT"),
+    SHOP_CATEGORY_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/categories", "SHOP_CATEGORY"),
+    SHOP_CATEGORY_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/categories/{id}", "SHOP_CATEGORY"),
+    SHOP_CATEGORY_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/categories/{id}/place", "SHOP_CATEGORY"),
+    SHOP_CATEGORY_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/categories/{id}", "SHOP_CATEGORY"),
+    SHOP_SETTINGS_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/settings", "SHOP_SETTINGS");
 
     private final AuditLogKind kind;
     private final String httpMethod;

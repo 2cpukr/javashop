@@ -15,12 +15,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ShopTemplatePolicyTest {
 
     private static final Path TEMPLATES = Path.of("src/main/resources/templates/shop");
+    private static final Path ADMIN_TEMPLATES = Path.of("src/main/resources/templates/admin/shop");
 
     @Test
     void templatesFollowTheContentSecurityPolicy() {
         assertThat(TEMPLATES).isDirectory();
         assertThat(TemplatePolicy.templateViolations(TEMPLATES)).isEmpty();
         assertThat(TemplatePolicy.scriptViolations(Path.of("src/main/resources/static/site-ui/shop"))).isEmpty();
+        assertThat(TemplatePolicy.templateViolations(ADMIN_TEMPLATES)).isEmpty();
+        assertThat(TemplatePolicy.scriptViolations(Path.of("src/main/resources/static/admin/shop-ui"))).isEmpty();
     }
 
     @Test

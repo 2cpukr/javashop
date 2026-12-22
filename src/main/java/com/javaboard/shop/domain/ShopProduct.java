@@ -80,6 +80,16 @@ public class ShopProduct {
         updatedAt = Instant.now();
     }
 
+    /** Changes what the shop's administrators edit (installation and visibility are set apart). */
+    public void change(Long categoryId, String name, String description, long price, long shippingFee, int stock) {
+        this.categoryId = categoryId;
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.shippingFee = shippingFee;
+        this.stock = stock;
+    }
+
     /** Offers installation for the given fee, or none with {@code null}. */
     public void offerInstallation(Long fee) {
         this.installAvailable = fee != null;

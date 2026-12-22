@@ -151,7 +151,8 @@ public class ShopOrders {
                 .map(order -> new OrderView(order, orderItems.findByOrderIdOrderById(orderId)));
     }
 
-    private void cancelAndReturnStock(ShopOrder order) {
+    /** Cancels the order and puts its stock back (members, the deposit deadline and the shop's administrators). */
+    void cancelAndReturnStock(ShopOrder order) {
         order.cancel();
         for (var item : orderItems.findByOrderIdOrderById(order.getId())) {
             if (item.getProductId() != null) {

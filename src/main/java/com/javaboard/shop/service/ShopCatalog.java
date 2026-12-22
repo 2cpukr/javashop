@@ -43,7 +43,7 @@ public class ShopCatalog {
         return products.findByIdAndVisibleTrue(id).map(ProductDetail::of);
     }
 
-    private static String namePattern(String query) {
+    static String namePattern(String query) {
         if (query == null || query.isBlank()) {
             return null;
         }

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'shop-categories')}">
+<head>
+    <title th:text="'분류 | ' + ${@generalSiteSettings.title()}">분류 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/shop-ui/categories.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="admin-title">분류</h1>
+                <p class="mt-1 text-sm text-slate-500">쇼핑몰 위쪽 분류 줄에 이 순서대로 나옵니다. ▲▼를 누르면 바로 저장됩니다. 상품이 있는 분류는 지울 수 없습니다.</p>
+            </div>
+            <button data-manage type="button" id="open-create"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                분류 추가
+            </button>
+        </header>
+
+        <section class="admin-card" aria-labelledby="list-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="text-base font-semibold text-slate-900">분류 목록</h2>
+                <p class="mt-0.5 text-sm text-slate-500">총 <span th:text="${#lists.size(categories)}">0</span>개</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="분류 목록 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">순서</th>
+                        <th scope="col" class="px-4 py-3">이름</th>
+                        <th scope="col" class="px-4 py-3 text-right">상품 수</th>
+                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="category : ${categories}" class="category-row" th:attr="data-id=${category.id()}">
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <th:block th:replace="~{admin/groups :: moveButtons(${category.name()}, ${category.first()}, ${category.last()})}"></th:block>
+                        </td>
+                        <td class="px-4 py-3 font-medium text-slate-900" th:text="${category.name()}">서버</td>
+                        <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${category.products()}">0</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button data-manage type="button"
+                                    class="edit-category mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${category.id()},data-name=${category.name()}">이름 바꾸기</button>
+                            <button data-manage type="button" th:disabled="${category.products() > 0}"
+                                    class="delete-category inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:opacity-30"
+                                    th:attr="data-id=${category.id()},data-name=${category.name()}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(categories)}">
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">분류가 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="category-dialog" aria-labelledby="category-title" class="w-full max-w-md admin-dialog">
+        <form id="category-form" method="dialog" novalidate class="p-6">
+            <h2 id="category-title" class="text-lg font-semibold text-slate-900">분류 추가</h2>
+            <div th:replace="~{admin/dialogs :: errors('category-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="name" required maxlength="50" autocomplete="off" class="admin-input">
+                </label>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('category-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">분류 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 분류를 지울까요?</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>
