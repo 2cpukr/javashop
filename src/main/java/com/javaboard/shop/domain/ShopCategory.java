@@ -51,6 +51,10 @@ public class ShopCategory {
         updatedAt = Instant.now();
     }
 
+    public void rename(String name) { this.name = name; }
+
+    public void placeAt(int sortOrder) { this.sortOrder = sortOrder; }
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public int getSortOrder() { return sortOrder; }

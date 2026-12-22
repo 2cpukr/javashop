@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'shop-orders')}">
+<head>
+    <title th:text="'주문 | ' + ${@generalSiteSettings.title()}">주문 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/shop-ui/orders.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6">
+            <h1 class="admin-title">주문</h1>
+            <p class="mt-1 text-sm text-slate-500">통장에 들어온 입금자명과 금액을 보고 "입금 확인"을 누릅니다. 입금 기한이 지난 주문은 저절로 취소되고 재고가 돌아갑니다.
+                받는 분 주소·연락처는 "보기"를 눌러야 보이고, 볼 때마다 감사 로그에 남습니다.</p>
+        </header>
+
+        <section class="admin-card" aria-labelledby="list-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                    <h2 id="list-title" class="text-base font-semibold text-slate-900">주문 목록</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">총 <span class="order-total" th:text="${orders.totalElements}">0</span>건</p>
+                </div>
+                <form method="get" th:action="@{/admin/shop-orders}" class="flex items-end gap-2">
+                    <input th:if="${status}" type="hidden" name="status" th:value="${status.name()}">
+                    <label class="text-sm"><span class="block text-xs font-medium text-slate-600">입금자명</span>
+                        <input name="depositor" th:value="${depositor}" maxlength="30" autocomplete="off"
+                               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                    </label>
+                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
+                </form>
+            </div>
+            <nav id="order-status-tabs" class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="주문 상태">
+                <a th:href="@{/admin/shop-orders}"
+                   th:aria-current="${status == null} ? 'page' : null"
+                   th:classappend="${status == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="order-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">전체</a>
+                <a th:each="value : ${statuses}" th:href="@{/admin/shop-orders(status=${value.name()})}"
+                   th:aria-current="${status == value} ? 'page' : null"
+                   th:classappend="${status == value} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="order-status-tab inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium">
+                    <span th:text="${value.label()}">입금 대기</span>
+                    <span class="tabular-nums" th:text="${counts.getOrDefault(value, 0L)}">0</span>
+                </a>
+            </nav>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="주문 목록 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">번호</th>
+                        <th scope="col" class="px-4 py-3">주문일</th>
+                        <th scope="col" class="px-4 py-3">상품</th>
+                        <th scope="col" class="px-4 py-3">입금자명</th>
+                        <th scope="col" class="px-4 py-3 text-right">합계</th>
+                        <th scope="col" class="px-4 py-3">상태</th>
+                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="view : ${orders}" th:with="order=${view.order()}" class="order-row" th:attr="data-id=${order.id}">
+                        <td class="px-4 py-3 tabular-nums text-slate-500" th:text="${order.id}">1</td>
+                        <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-500" th:text="${@displayTime.formatMinutes(order.createdAt)}">2026-12-22 10:00</td>
+                        <td class="px-4 py-3 text-slate-900" th:text="${view.title()}">상품</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-900" th:text="${order.depositorName}">홍길동</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-right tabular-nums font-semibold text-slate-900" th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span class="order-status inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+                                  th:classappend="${order.status.name() == 'AWAITING_DEPOSIT'} ? 'bg-amber-50 text-amber-700 ring-amber-200' : (${order.status.name() == 'CANCELED'} ? 'bg-slate-100 text-slate-600 ring-slate-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200')"
+                                  th:text="${order.status.label()}">입금 대기</span>
+                            <span th:if="${order.status.name() == 'AWAITING_DEPOSIT' and order.depositDueAt != null}" class="block text-xs text-slate-500"
+                                  th:text="${@displayTime.formatMinutes(order.depositDueAt)} + '까지'">기한</span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button data-manage type="button"
+                                    class="order-info mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${order.id}">보기</button>
+                            <button th:if="${order.nextStatus() != null}" data-manage type="button"
+                                    class="order-next mr-1 inline-flex items-center rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${order.id},data-status=${order.nextStatus().name()},data-summary=|주문 ${order.id} · ${order.depositorName} · ${#numbers.formatInteger(order.total, 1, 'COMMA')}원 → ${order.nextStatus().label()}|"
+                                    th:text="${order.nextStatus().label()}">입금 확인</button>
+                            <button th:if="${order.cancelableByShop()}" data-manage type="button"
+                                    class="order-cancel inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${order.id},data-name=${'주문 ' + order.id},data-paid=${order.status.name() != 'AWAITING_DEPOSIT'}">취소</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${orders.isEmpty()}">
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">주문이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="info-dialog" aria-labelledby="info-title" class="w-full max-w-lg admin-dialog">
+        <div class="p-6">
+            <h2 id="info-title" class="text-lg font-semibold text-slate-900">주문</h2>
+            <div th:replace="~{admin/dialogs :: errors('info-errors')}"></div>
+            <dl id="info-fields" class="mt-4 space-y-2 text-sm"></dl>
+            <ul id="info-items" class="mt-4 divide-y divide-slate-100 border-t border-slate-200 text-sm"></ul>
+            <div class="mt-6 flex justify-end">
+                <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="next-dialog" aria-labelledby="next-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="next-title" class="text-lg font-semibold text-slate-900">상태 바꾸기</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="next-name" class="font-semibold text-slate-900"></strong></p>
+            <div th:replace="~{admin/dialogs :: errors('next-errors')}"></div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+                <button type="button" id="next-confirm" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">바꾸기</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">주문 취소</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong>을(를) 취소하고 재고를 되돌릴까요?</p>
+            <p id="cancel-refund" class="mt-2 text-sm text-rose-700" hidden>입금이 확인된 주문입니다. 환불은 직접 보내 주세요.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+                <button type="button" id="delete-confirm" class="rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50">주문 취소</button>
+            </div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

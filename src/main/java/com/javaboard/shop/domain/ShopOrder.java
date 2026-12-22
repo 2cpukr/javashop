@@ -125,6 +125,31 @@ public class ShopOrder {
         return status == OrderStatus.AWAITING_DEPOSIT;
     }
 
+    /** The step after this one (입금 대기 → 입금 확인 → 준비 → 배송·설치 → 완료), or null when there is none. */
+    public OrderStatus nextStatus() {
+        return switch (status) {
+            case AWAITING_DEPOSIT -> OrderStatus.PAID;
+            case PAID -> OrderStatus.PREPARING;
+            case PREPARING -> OrderStatus.SHIPPING;
+            case SHIPPING -> OrderStatus.DONE;
+            case DONE, CANCELED -> null;
+        };
+    }
+
+    /** Moves the order one step on; false (nothing changed) unless {@code next} is the step after this one. */
+    public boolean advanceTo(OrderStatus next) {
+        if (next == null || next != nextStatus()) {
+            return false;
+        }
+        status = next;
+        return true;
+    }
+
+    /** Whether the shop may still cancel it (not finished or canceled); after the deposit it refunds by hand. */
+    public boolean cancelableByShop() {
+        return status != OrderStatus.DONE && status != OrderStatus.CANCELED;
+    }
+
     public void cancel() {
         status = OrderStatus.CANCELED;
         canceledAt = Instant.now();

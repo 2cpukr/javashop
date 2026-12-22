@@ -1,6 +1,7 @@
 package com.javaboard.shop.repository;
 
 import com.javaboard.shop.domain.ShopProduct;
+import com.javaboard.shop.dto.AdminProductRow;
 import com.javaboard.shop.dto.ProductCard;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,4 +38,20 @@ public interface ShopProductRepository extends JpaRepository<ShopProduct, Long> 
     @Modifying(flushAutomatically = true)
     @Query("update ShopProduct p set p.stock = p.stock + :quantity where p.id = :id")
     int returnStock(Long id, int quantity);
+
+    /** Every product, hidden ones too, for the shop's administrators: newest first, without the description. */
+    @Query(value = """
+            select new com.javaboard.shop.dto.AdminProductRow(p.id, p.categoryId, p.name, p.price, p.shippingFee, p.stock,
+                p.installAvailable, p.installFee, p.visible)
+            from ShopProduct p
+            where (:categoryId is null or p.categoryId = :categoryId)
+              and (:name is null or lower(p.name) like :name escape '\\')
+            order by p.id desc""",
+            countQuery = """
+            select count(p) from ShopProduct p
+            where (:categoryId is null or p.categoryId = :categoryId)
+              and (:name is null or lower(p.name) like :name escape '\\')""")
+    Page<AdminProductRow> findAdminRows(Long categoryId, String name, Pageable pageable);
+
+    long countByCategoryId(Long categoryId);
 }
