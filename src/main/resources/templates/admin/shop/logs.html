@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'shop-logs')}">
+<head>
+    <title th:text="'쇼핑몰 로그 | ' + ${@generalSiteSettings.title()}">쇼핑몰 로그 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/shop-ui/logs.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6">
+            <h1 class="admin-title">쇼핑몰 로그</h1>
+            <p class="mt-1 text-sm text-slate-500"><th:block th:if="${everything}">쇼핑몰에서 관리자와 회원이 한 일과 쇼핑몰 주소의 로그인·거절·오류입니다. 로그인·거절·오류·알림과 "개인정보 보기"는 최고 관리자에게만 보입니다.</th:block>
+                <th:block th:unless="${everything}">쇼핑몰에서 관리자와 회원이 한 일입니다. 회원의 아이디와 IP는 가려져 있습니다. 보안에 문제가 있어 보이면 사이트 관리자에게 확인을 요청하세요.</th:block>
+                보관 기간: <th:block th:each="entry, at : ${years}" th:text="|${at.first ? '' : ', '}${entry.key.label()} ${entry.value}년|">일반 1년</th:block>
+                (<a th:href="@{/admin/shop-settings}" class="text-indigo-700 hover:underline">쇼핑몰 설정</a>에서 바꿈)</p>
+        </header>
+
+        <form id="shop-log-filter" method="get" th:action="@{/admin/shop-logs}"
+              class="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <input th:if="${filter.kind() != null}" type="hidden" name="kind" th:value="${filter.kind().key()}">
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700" th:text="${everything} ? '아이디·IP·번호' : '관리자 아이디·IP·번호'">아이디·IP·번호</span>
+                <input name="q" type="search" th:value="${filter.query()}" maxlength="100" placeholder="모두 맞게 입력" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">한 일</span>
+                <select name="action" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">전체</option>
+                    <option th:each="action : ${actions}" th:value="${action.name()}" th:text="${action.label()}"
+                            th:selected="${filter.action() == action}">주문하기</option>
+                </select>
+            </label>
+            <button type="submit"
+                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
+            <a th:unless="${filter.isEmpty()}" th:href="@{/admin/shop-logs(kind=${filter.kind()?.key()})}"
+               class="pb-2 text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+        </form>
+
+        <section class="min-w-0 admin-card" aria-labelledby="log-title">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+                <h2 id="log-title" class="sr-only">기록</h2>
+                <nav class="flex flex-wrap gap-2" aria-label="로그 종류">
+                    <a th:href="@{/admin/shop-logs}" th:aria-current="${filter.kind() == null} ? 'page' : null"
+                       th:classappend="${filter.kind() == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                       class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">전체</a>
+                    <a th:each="kind : ${kinds}" th:href="@{/admin/shop-logs(kind=${kind.key()})}" th:aria-current="${filter.kind() == kind} ? 'page' : null"
+                       th:classappend="${filter.kind() == kind} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                       class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" th:text="${kind.label()}">일반</a>
+                </nav>
+                <p class="text-sm text-slate-500" th:text="|${logs.totalElements}건 · ${nav.current} / ${nav.total} 페이지|">0건</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="쇼핑몰 로그 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">일시</th>
+                        <th scope="col" class="px-4 py-3">종류</th>
+                        <th scope="col" class="px-4 py-3">누가</th>
+                        <th scope="col" class="px-4 py-3">한 일</th>
+                        <th scope="col" class="px-4 py-3">IP 주소</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="log : ${logs.content}" class="align-top hover:bg-slate-50">
+                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700" th:text="${log.at()}">2026-12-23 21:00:00</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${log.kind()}">상거래</td>
+                        <td class="px-4 py-3">
+                            <span class="log-username font-medium text-slate-900" th:text="${log.username() ?: '—'}">admin</span>
+                            <span class="block text-xs text-slate-500" th:text="${log.actor()}">관리자</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="font-medium" th:classappend="${log.alert()} ? 'text-red-700' : 'text-slate-900'" th:text="${log.action()}">상품 고치기</span>
+                            <span class="text-slate-500" th:text="${log.target()}">상품 #1</span>
+                            <span th:if="${log.detail() != null}" class="mt-1 block whitespace-pre-wrap break-all font-mono text-xs text-slate-500" th:text="${log.detail()}">price=1000&gt;900</span>
+                            <details th:if="${log.trace()}" class="log-trace mt-1 text-xs" th:data-id="${log.id()}">
+                                <summary class="cursor-pointer font-medium text-indigo-700">오류 자세히</summary>
+                                <pre class="mt-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-slate-700">불러오는 중...</pre>
+                            </details>
+                            <details th:if="${log.userAgent() != null}" class="mt-1 text-xs">
+                                <summary class="cursor-pointer font-medium text-indigo-700">브라우저</summary>
+                                <span class="mt-1 block whitespace-pre-wrap break-all font-mono text-slate-700" th:text="${log.userAgent()}">Mozilla</span>
+                            </details>
+                        </td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-700">
+                            <span class="log-ip" th:text="${log.ip() ?: '—'}">127.0.0.1</span>
+                            <button data-manage th:if="${log.masked()}" type="button" th:data-id="${log.id()}"
+                                    class="log-member mt-1 block font-sans font-medium text-indigo-700 hover:underline">개인정보 보기</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${logs.content.isEmpty()}">
+                        <td colspan="5" class="px-4 py-10 text-center text-slate-500" th:text="${filter.isEmpty()} ? '기록이 없습니다.' : '조건에 맞는 기록이 없습니다.'">기록이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-3">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

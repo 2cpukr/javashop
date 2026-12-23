@@ -2,7 +2,6 @@ package com.javaboard.shop.service;
 
 import com.javaboard.shop.service.pay.ShopCardPayments;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.OrderStatus;
 import com.javaboard.shop.domain.ShopOrder;
@@ -43,13 +42,13 @@ public class ShopOrderAdmin {
     private final ShopShipmentRepository shipments;
     private final ShopOrders shopOrders;
     private final ShopOrderEvents events;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
     private final ShopReturnRecords returns;
     private final ShopCardPayments cards;
 
     public ShopOrderAdmin(ShopOrderRepository orders, ShopOrderItemRepository orderItems,
                           ShopShipmentRepository shipments, ShopOrders shopOrders, ShopOrderEvents events,
-                          AuditRecorder audit, ShopReturnRecords returns, ShopCardPayments cards) {
+                          ShopAudit audit, ShopReturnRecords returns, ShopCardPayments cards) {
         this.returns = returns;
         this.cards = cards;
         this.orders = orders;

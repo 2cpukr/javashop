@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * A member's orders: placing one from the cart (bank transfer), canceling one not yet paid, and reading their own.
- * Each change is in the member audit log in the same transaction, with the order number only.
+ * Each change is in the shop's log in the same transaction, with the order number only.
  */
 @Service
 @Transactional
@@ -134,7 +134,7 @@ public class ShopOrders {
                     () -> addresses.save(new ShopAddress(userId, recipient)));
         }
         support.events().byMember(order.getId(), OrderEventKind.PLACED, order.card() ? OrderEventKind.CARD : null);
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_PLACE, member, "order=" + order.getId());
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_PLACE, member, order.getId());
         return order;
     }
 
@@ -155,7 +155,7 @@ public class ShopOrders {
         }
         cancelAndReturnStock(order);
         support.events().byMember(orderId, OrderEventKind.CANCELED, null);
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_CANCEL, member, "order=" + orderId);
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_CANCEL, member, orderId);
     }
 
     /** Cancels an order whose deposit time has passed (ShopOrderExpiry); false if it was paid or canceled meanwhile. */

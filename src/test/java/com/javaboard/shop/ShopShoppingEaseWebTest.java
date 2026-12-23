@@ -182,7 +182,7 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
         assertThat(sendJson("POST", issue, admin, ADMIN_PASSWORD, "").statusCode()).isEqualTo(204);
         assertThat(sendJson("POST", issue, admin, ADMIN_PASSWORD, "").statusCode()).isEqualTo(409);
         assertThat(page("/shop-admin/shop-orders?status=RECEIPT", admin, ADMIN_PASSWORD).body()).contains("주문이 없습니다.");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'SHOP_CASH_RECEIPT_ISSUED'"
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_CASH_RECEIPT_ISSUED'"
                 + " AND target_id = ?", Long.class, order.getId().toString())).isEqualTo(1);
 
         assertThat(page("/shop/orders/" + order.getId(), user, MEMBER_PASSWORD).body()).contains("현금영수증: 개인 소득공제 · 발행함");
@@ -204,7 +204,7 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
                  "text":"상호 편한상점 · 대표 시험\\n사업자 정보 확인 | https://www.ftc.go.kr/\\n<b>굵게</b>"}
                 """).statusCode()).isEqualTo(204);
         assertThat(footer.current().links()).isEqualTo("이용약관 | /shop/terms\n**개인정보처리방침** | /shop/privacy\n\n반품 안내 | https://example.com/r");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'SHOP_SETTINGS_UPDATE'"
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_SETTINGS_UPDATE'"
                 + " AND target_id LIKE 'shop.footer.%'", Long.class)).isGreaterThanOrEqualTo(3);
         assertThat(page("/shop-admin/shop-settings", admin, ADMIN_PASSWORD).body()).contains("바닥글", "편한상점");
 

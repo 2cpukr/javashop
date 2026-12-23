@@ -132,6 +132,27 @@
             </div>
         </form>
 
+        <form id="log-form" class="admin-card" novalidate aria-labelledby="log-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="log-title" class="text-base font-semibold text-slate-900">쇼핑몰 로그 보관</h2>
+                <p class="mt-1 text-sm text-slate-500">쇼핑몰 로그는 사이트 로그와 따로 보관해요. 기간이 지난 기록은 매일 새벽 지우고, 되돌릴 수 없어요.</p>
+            </div>
+            <div class="space-y-4 px-5 py-4">
+                <label th:each="entry : ${logYears}" th:with="kind=${entry.key}" class="block">
+                    <span class="text-sm font-medium text-slate-700"><th:block th:text="|${kind.label()} 로그(년)|">일반 로그(년)</th:block><span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input th:name="${kind.key()}" type="number" th:min="${kind.leastYears()}" max="10" step="1" required inputmode="numeric" th:value="${entry.value}" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500" th:text="|최소 ${kind.leastYears()}년, 최대 10년. ${kind.about()}|">최소 1년</span>
+                </label>
+            </div>
+            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+                <div th:replace="~{admin/dialogs :: errors('log-errors')}"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
+                    <button type="submit" class="admin-button">저장</button>
+                </div>
+            </div>
+        </form>
+
         <form id="payment-form" class="admin-card" novalidate aria-labelledby="payment-title" th:with="pay=${payment.settings()}">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="payment-title" class="text-base font-semibold text-slate-900">카드 결제 (토스페이먼츠)</h2>

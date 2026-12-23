@@ -3,7 +3,6 @@ package com.javaboard.shop.service;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopQuestion;
 import com.javaboard.shop.domain.ShopReview;
@@ -23,7 +22,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** The shop's side of reviews and questions: lists, answers and replies, hiding; changes go to the audit log. */
+/** The shop's side of reviews and questions: lists, answers and replies, hiding; changes go to the shop's log. */
 @Service
 @Transactional
 public class ShopFeedbackAdmin {
@@ -62,11 +61,11 @@ public class ShopFeedbackAdmin {
     private final ShopProductRepository products;
     private final MemberDisplayNames names;
     private final MemberRecords members;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
     public ShopFeedbackAdmin(ShopQuestionRepository questions, ShopReviewRepository reviews,
                              ShopProductRepository products, MemberDisplayNames names, MemberRecords members,
-                             AuditRecorder audit) {
+                             ShopAudit audit) {
         this.questions = questions;
         this.reviews = reviews;
         this.products = products;

@@ -107,7 +107,7 @@ class ShopShipmentWebTest extends ShopWebTest {
         assertThat(sendJson("POST", "/api/admin/shop/orders/" + orderId + "/installed", admin, ADMIN_PASSWORD, "")
                 .statusCode()).isEqualTo(204);
         assertThat(page("/shop/orders/" + orderId, user, MEMBER_PASSWORD).body()).contains("배송 완료", "설치가 끝났어요");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action LIKE 'SHOP_SHIPMENT_%'",
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action LIKE 'SHOP_SHIPMENT_%'",
                 Integer.class)).isGreaterThanOrEqualTo(3);
         members().member("shop-ship-other", MEMBER_PASSWORD, "발송남");
         assertThat(appCall("GET", "/api/v1/shop/orders/" + orderId + "/tracking", appToken("shop-ship-other", MEMBER_PASSWORD),

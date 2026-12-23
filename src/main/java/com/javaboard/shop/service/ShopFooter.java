@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopSetting;
 import com.javaboard.shop.dto.FooterRequest;
@@ -39,9 +38,9 @@ public class ShopFooter {
 
     private final ShopSettingRepository settings;
     private final ShopSettings shopSettings;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
-    public ShopFooter(ShopSettingRepository settings, ShopSettings shopSettings, AuditRecorder audit) {
+    public ShopFooter(ShopSettingRepository settings, ShopSettings shopSettings, ShopAudit audit) {
         this.settings = settings;
         this.shopSettings = shopSettings;
         this.audit = audit;

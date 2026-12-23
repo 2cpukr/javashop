@@ -5,8 +5,10 @@ import com.javaboard.shop.dto.AddressKeepRequest;
 import com.javaboard.shop.dto.FooterRequest;
 import com.javaboard.shop.service.ShopAddressRetention;
 import com.javaboard.shop.service.ShopFooter;
+import com.javaboard.shop.service.ShopLogRetention;
 import com.javaboard.shop.service.ShopReturnPolicy;
 import com.javaboard.shop.service.pay.ShopPaymentSettings;
+import com.javaboard.shop.dto.LogKeepRequest;
 import com.javaboard.shop.dto.PaymentSettingsRequest;
 import com.javaboard.shop.dto.ReturnPolicyRequest;
 import com.javaboard.shop.dto.ShopSettingsRequest;
@@ -29,9 +31,11 @@ public class ShopSettingsAdminApi {
     private final ShopReturnPolicy returns;
     private final ShopPaymentSettings payment;
     private final ShopAddressRetention retention;
+    private final ShopLogRetention logs;
 
     public ShopSettingsAdminApi(ShopSettingsAdmin settings, ShopFooter footer, ShopReturnPolicy returns,
-                                ShopPaymentSettings payment, ShopAddressRetention retention) {
+                                ShopPaymentSettings payment, ShopAddressRetention retention, ShopLogRetention logs) {
+        this.logs = logs;
         this.retention = retention;
         this.payment = payment;
         this.returns = returns;
@@ -65,6 +69,13 @@ public class ShopSettingsAdminApi {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void saveAddressKeep(@Valid @RequestBody AddressKeepRequest body) {
         retention.save(body);
+    }
+
+    /** Years each kind of the shop's log is kept. */
+    @PutMapping("/log-keep")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveLogKeep(@Valid @RequestBody LogKeepRequest body) {
+        logs.save(body);
     }
 
     @PutMapping

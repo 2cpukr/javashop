@@ -130,7 +130,7 @@ public class ShopMemberCoupons {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 받은 쿠폰입니다.");
         }
         memberCoupons.save(new ShopMemberCoupon(couponId, userId, today, lastDay(today, coupon.getValidDays())));
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_COUPON_TAKE, member, "coupon=" + couponId);
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_COUPON_TAKE, member, couponId);
     }
 
     /** Puts a coupon issued to one member in their box for its dates, or moves the dates of it while unused. */

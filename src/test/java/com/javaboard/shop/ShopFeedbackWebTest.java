@@ -59,7 +59,7 @@ class ShopFeedbackWebTest extends ShopWebTest {
         assertThat(location(post(user, path, Map.of("rating", "5", "content", "고쳐 씀: 아주 좋아요")))).endsWith("#reviews");
         assertThat(reviews.count()).isEqualTo(1);
         var review = reviews.findAll().getFirst();
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs WHERE action = 'SHOP_REVIEW_WRITE'",
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_REVIEW_WRITE'",
                 Long.class)).isEqualTo(2);
 
         var shown = page("/shop/items/" + product + "?tab=reviews", null, null).body();
@@ -77,7 +77,7 @@ class ShopFeedbackWebTest extends ShopWebTest {
         assertThat(page("/shop/items/" + product + "?tab=reviews", null, null).body()).contains("쇼핑몰 답변", "고맙습니다");
         assertThat(sendJson("PUT", "/api/admin/shop/reviews/" + review.getId() + "/hidden", admin, ADMIN_PASSWORD,
                 "{\"hidden\":true}").statusCode()).isEqualTo(204);
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'SHOP_REVIEW_HIDE'",
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_REVIEW_HIDE'",
                 Long.class)).isEqualTo(1);
         assertThat(page("/shop/items/" + product + "?tab=reviews", null, null).body())
                 .contains("아직 후기가 없어요").doesNotContain("고쳐 씀");

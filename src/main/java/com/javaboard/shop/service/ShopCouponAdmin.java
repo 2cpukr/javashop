@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.CouponDiscount;
@@ -37,10 +36,10 @@ public class ShopCouponAdmin {
     private final CouponTargets targets;
     private final MemberRecords members;
     private final ShopImages images;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
     public ShopCouponAdmin(ShopCouponRepository coupons, ShopMemberCoupons memberCoupons, CouponTargets targets,
-                           MemberRecords members, ShopImages images, AuditRecorder audit) {
+                           MemberRecords members, ShopImages images, ShopAudit audit) {
         this.coupons = coupons;
         this.memberCoupons = memberCoupons;
         this.targets = targets;

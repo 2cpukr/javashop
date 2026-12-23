@@ -1,11 +1,11 @@
 package com.javaboard.shop.service.pay;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopSetting;
 import com.javaboard.shop.dto.PaymentSettingsRequest;
 import com.javaboard.shop.repository.ShopSettingRepository;
+import com.javaboard.shop.service.ShopAudit;
 import com.javaboard.shop.service.ShopSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,10 +33,10 @@ public class ShopPaymentSettings {
     private final ShopSettingRepository settings;
     private final ShopSettings shopSettings;
     private final TossKeys keys;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
     public ShopPaymentSettings(ShopSettingRepository settings, ShopSettings shopSettings, TossKeys keys,
-                               AuditRecorder audit) {
+                               ShopAudit audit) {
         this.settings = settings;
         this.shopSettings = shopSettings;
         this.keys = keys;

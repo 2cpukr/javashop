@@ -85,7 +85,7 @@ class ShopCouponWebTest extends ShopWebTest {
         var again = post(user, "/shop/coupons/" + couponId + "/take", Map.of());
         assertThat(location(again)).doesNotContain("taken");
         assertThat(page("/shop/my-coupons", user, MEMBER_PASSWORD).body()).contains("새해 주문 10%", "쓸 수 있는 쿠폰 1");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs WHERE action = 'SHOP_COUPON_TAKE'",
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_COUPON_TAKE'",
                 Integer.class)).isPositive();
 
         post(user, "/shop/cart", Map.of("productId", disk.getId().toString(), "quantity", "1"));

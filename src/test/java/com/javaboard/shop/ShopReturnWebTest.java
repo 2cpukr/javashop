@@ -118,8 +118,9 @@ class ShopReturnWebTest extends ShopWebTest {
         assertThat(page("/shop/orders/" + orderId, user, MEMBER_PASSWORD).body()).contains("환불 완료",
                 "환불한 금액 174,000원", "반품 신청이 접수됐어요. 회수 기사가 방문해요 (반품택배)", "돌려보낸 상품이 도착했어요",
                 "174,000원을 환불했어요");
-        assertThat(jdbcTemplate.queryForList("SELECT action FROM admin_audit_logs WHERE target_id = ? AND action LIKE 'SHOP_RE%'"
-                + " ORDER BY id", String.class, asked.getId().toString())).containsExactly("SHOP_RETURN_ACCEPT",
+        assertThat(jdbcTemplate.queryForList("SELECT action FROM shop_audit_logs WHERE target_id = ? AND action LIKE 'SHOP_RE%'"
+                // Asking has the order's id, which may be the same number.
+                + " AND action <> 'SHOP_RETURN_REQUEST' ORDER BY id", String.class, asked.getId().toString())).containsExactly("SHOP_RETURN_ACCEPT",
                 "SHOP_RETURN_ARRIVED", "SHOP_REFUND_ACCOUNT_VIEW", "SHOP_RETURN_REFUND");
 
         var account = accounts.findById(asked.getId()).orElseThrow();
@@ -307,7 +308,7 @@ class ShopReturnWebTest extends ShopWebTest {
     }
 
     private long audits(String action) {
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action LIKE ?", Long.class, action);
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action LIKE ?", Long.class, action);
     }
 
     private String admin(String username) {
