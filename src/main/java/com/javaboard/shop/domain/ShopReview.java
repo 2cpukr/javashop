@@ -26,7 +26,8 @@ public class ShopReview {
     @Column(name = "product_id", nullable = false)
     private Long productId;
 
-    @Column(name = "order_item_id", nullable = false, unique = true)
+    /** Null once the order is deleted ({@code ShopOrderDeletion}). */
+    @Column(name = "order_item_id", unique = true)
     private Long orderItemId;
 
     @Column(name = "user_id", nullable = false)

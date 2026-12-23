@@ -49,6 +49,7 @@ public enum ShopAuditAction {
     SHOP_ORDER_CARD_PAY(ShopLogKind.COMMERCE, ShopActor.MEMBER, "카드 결제", "주문"),
     SHOP_ORDER_CARD_CANCEL(ShopLogKind.COMMERCE, ShopActor.ADMIN, "카드 결제 취소", "주문"),
     SHOP_ORDER_MASK(ShopLogKind.COMMERCE, ShopActor.SYSTEM, "받는 분 정보 가리기", "주문"),
+    SHOP_ORDER_DELETE(ShopLogKind.COMMERCE, ShopActor.SYSTEM, "7년 지난 주문 지우기", "주문"),
     SHOP_REVIEW_WRITE(ShopLogKind.GENERAL, ShopActor.MEMBER, "후기 쓰기", "후기"),
     SHOP_REVIEW_DELETE(ShopLogKind.GENERAL, ShopActor.MEMBER, "후기 지우기", "후기"),
     SHOP_QUESTION_ASK(ShopLogKind.COMMERCE, ShopActor.MEMBER, "상품 문의", "문의"),
