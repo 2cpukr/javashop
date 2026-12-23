@@ -96,6 +96,7 @@ class ShopAddressMaskingWebTest extends ShopWebTest {
         assertThat(pending.getCashReceiptNumber()).isEqualTo("01011112222");
         assertThat(pending.markCashReceiptIssued()).isTrue();
         assertThat(pending.getCashReceiptNumber()).isNull();
+        orders.save(pending); // Nothing is left on the shared database's "발행 전" list.
     }
 
     private Long receipt(Long orderId, boolean issued) {
