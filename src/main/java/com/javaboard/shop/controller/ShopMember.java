@@ -15,6 +15,11 @@ final class ShopMember {
                 && authentication.getPrincipal() instanceof DatabaseUserPrincipal;
     }
 
+    /** The member's id, or null for a visitor. */
+    static Long idOrNull(Authentication authentication) {
+        return signedIn(authentication) ? id(authentication) : null;
+    }
+
     static Long id(Authentication authentication) {
         if (signedIn(authentication) && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal) {
             return principal.getUserId();

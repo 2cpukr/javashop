@@ -71,6 +71,13 @@
 </aside>
 <!--/* The shop's footer: the administrator's top line, links and text (the business details, ShopFooter), then
        "커뮤니티로 가기" and the shop's name. */-->
+<!--/* Previous and next page links of a list read from page 1. */-->
+<nav th:fragment="morePages(list, url)" class="shop-pages" th:if="${list.totalPages > 1}" aria-label="쪽"
+     th:with="pageUrl=${url} + (${#strings.contains(url, '?')} ? '&page=' : '?page=')">
+    <a th:if="${list.hasPrevious()}" th:href="${pageUrl} + ${list.number}">이전</a>
+    <span th:text="${list.number + 1} + ' / ' + ${list.totalPages}">1 / 1</span>
+    <a th:if="${list.hasNext()}" th:href="${pageUrl} + ${list.number + 2}">다음</a>
+</nav>
 <footer th:fragment="footer" class="shop-foot">
     <div class="shop-in">
         <p class="shop-foot-top" th:unless="${footer.top().isEmpty()}">

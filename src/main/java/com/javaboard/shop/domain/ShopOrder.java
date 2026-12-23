@@ -295,7 +295,7 @@ public class ShopOrder {
         if (maskedAt != null) {
             return false;
         }
-        recipientName = maskName(recipientName);
+        recipientName = NameMask.middle(recipientName);
         phone = "";
         postcode = "";
         address1 = "";
@@ -309,16 +309,6 @@ public class ShopOrder {
         }
         maskedAt = Instant.now();
         return true;
-    }
-
-    static String maskName(String name) {
-        if (name == null || name.length() < 2) {
-            return "*";
-        }
-        if (name.length() == 2) {
-            return name.charAt(0) + "*";
-        }
-        return name.charAt(0) + "*".repeat(name.length() - 2) + name.charAt(name.length() - 1);
     }
 
     public Instant getClosedAt() { return closedAt; }
