@@ -10,6 +10,7 @@ import com.javaboard.shop.dto.UsableCoupon;
 import com.javaboard.shop.dto.ZoneCoupon;
 import com.javaboard.shop.repository.ShopCouponRepository;
 import com.javaboard.shop.repository.ShopMemberCouponRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -154,11 +155,13 @@ public class ShopMemberCoupons {
     void useOn(Long userId, Long orderId, Map<Long, Long> applied) {
         var today = today();
         for (var entry : applied.entrySet()) {
-            var row = memberCoupons.lock(entry.getKey(), userId).orElseGet(() -> everyone(entry.getKey(), userId));
-            if (!row.usableOn(today)) {
-                throw new BusinessException(HttpStatus.CONFLICT, "coupons", "이미 쓴 쿠폰이 있습니다. 주문서를 새로 고쳐 주세요.");
+            var couponId = entry.getKey();
+            if (memberCoupons.findByCouponIdAndUserId(couponId, userId).isEmpty()) {
+                everyone(couponId, userId);
             }
-            row.use(orderId, entry.getValue());
+            if (memberCoupons.useOnce(couponId, userId, orderId, entry.getValue(), today) != 1) {
+                throw alreadyUsed();
+            }
         }
     }
 
@@ -168,11 +171,20 @@ public class ShopMemberCoupons {
     }
 
     /** The member's row of a coupon issued to everyone, made when they first use it. */
-    private ShopMemberCoupon everyone(Long couponId, Long userId) {
+    private void everyone(Long couponId, Long userId) {
         var coupon = coupons.findByIdAndDeletedAtIsNull(couponId)
                 .filter(found -> found.getSource() == CouponSource.ISSUE && found.getUserId() == null)
                 .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "coupons", "쓸 수 없는 쿠폰입니다."));
-        return memberCoupons.saveAndFlush(new ShopMemberCoupon(couponId, userId, coupon.getStartsOn(), coupon.getEndsOn()));
+        try {
+            memberCoupons.saveAndFlush(new ShopMemberCoupon(couponId, userId, coupon.getStartsOn(), coupon.getEndsOn()));
+        } catch (DataIntegrityViolationException another) {
+            // Another order of the member, sent at the same moment, made the row first.
+            throw alreadyUsed();
+        }
+    }
+
+    private static BusinessException alreadyUsed() {
+        return new BusinessException(HttpStatus.CONFLICT, "coupons", "이미 쓴 쿠폰이 있습니다. 주문서를 새로 고쳐 주세요.");
     }
 
     private static LocalDate lastDay(LocalDate today, Integer days) {
