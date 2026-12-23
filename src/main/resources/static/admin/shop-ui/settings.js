@@ -54,6 +54,20 @@ window.adminApi.saveForm(returnsForm, {
     done: "반품·교환·환불 기준을 저장했습니다."
 });
 
+const paymentForm = document.querySelector("#payment-form");
+window.adminApi.saveForm(paymentForm, {
+    errors: document.querySelector("#payment-errors"),
+    labels: { clientKey: "클라이언트 키", waitMinutes: "결제 기다리는 시간" },
+    send: () => request("payment", {
+        method: "PUT",
+        json: {
+            enabled: paymentForm.elements.enabled.checked, clientKey: paymentForm.elements.clientKey.value,
+            waitMinutes: number(paymentForm.elements.waitMinutes)
+        }
+    }),
+    done: "카드 결제 설정을 저장했습니다. 시크릿 키와 짝이 맞는지는 화면을 새로 열면 보여요."
+});
+
 window.adminDialogs.editor({
     dialog: document.querySelector("#region-dialog"),
     title: document.querySelector("#region-title"),

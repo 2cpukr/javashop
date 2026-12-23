@@ -1,5 +1,6 @@
 package com.javaboard.shop.service;
 
+import com.javaboard.shop.service.pay.ShopCardPayments;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
@@ -44,11 +45,13 @@ public class ShopOrderAdmin {
     private final ShopOrderEvents events;
     private final AuditRecorder audit;
     private final ShopReturnRecords returns;
+    private final ShopCardPayments cards;
 
     public ShopOrderAdmin(ShopOrderRepository orders, ShopOrderItemRepository orderItems,
                           ShopShipmentRepository shipments, ShopOrders shopOrders, ShopOrderEvents events,
-                          AuditRecorder audit, ShopReturnRecords returns) {
+                          AuditRecorder audit, ShopReturnRecords returns, ShopCardPayments cards) {
         this.returns = returns;
+        this.cards = cards;
         this.orders = orders;
         this.orderItems = orderItems;
         this.shipments = shipments;
@@ -108,7 +111,7 @@ public class ShopOrderAdmin {
         audit.recordAdminAction(ShopAuditAction.SHOP_ORDER_VIEW, String.valueOf(orderId));
         var items = orderItems.findByOrderIdOrderById(orderId);
         return AdminOrderView.of(order, items, Delivery.of(order, items, shipments.findByOrderIdOrderById(orderId)),
-                events.forAdmin(orderId), returns.views(orderId));
+                events.forAdmin(orderId), returns.views(orderId), cards.info(orderId).orElse(null));
     }
 
     /** Moves the order to the next step; refuses any other step (e.g. one already taken by another administrator). */
@@ -135,7 +138,7 @@ public class ShopOrderAdmin {
         audit.recordAdminAction(ShopAuditAction.SHOP_CASH_RECEIPT_ISSUED, String.valueOf(orderId));
     }
 
-    /** Cancels the order and puts the stock back; a paid order is refunded by hand. */
+    /** Cancels the order and puts the stock back; a paid card order is canceled at Toss, a paid bank order refunded by hand. */
     public void cancel(Long orderId) {
         var order = orders.lockById(orderId).orElseThrow(ShopOrderAdmin::notFound);
         if (!order.cancelableByShop()) {
@@ -143,6 +146,7 @@ public class ShopOrderAdmin {
         }
         var paid = order.getStatus() != OrderStatus.AWAITING_DEPOSIT;
         shopOrders.cancelAndReturnStock(order);
+        cards.refund(order, order.getTotal(), "쇼핑몰이 주문을 취소했습니다.");
         events.byAdmin(orderId, OrderEventKind.CANCELED, null);
         audit.recordAdminAction(ShopAuditAction.SHOP_ORDER_ADMIN_CANCEL, String.valueOf(orderId), "paid=" + paid);
     }

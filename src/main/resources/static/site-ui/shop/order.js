@@ -58,6 +58,26 @@
         });
     }
 
+    // 결제 방법: 카드 hides the depositor and 현금영수증 (disabled, so they are neither checked nor sent).
+    const bankFields = document.querySelector("#bank-fields");
+    const cardNote = document.querySelector("#card-note");
+    const submit = document.querySelector("#order-submit");
+    function showPayment() {
+        const card = form.querySelector('input[name="payment"]:checked')?.value === "CARD";
+        bankFields.hidden = card;
+        for (const field of bankFields.querySelectorAll("input")) {
+            field.disabled = card;
+        }
+        if (cardNote) {
+            cardNote.hidden = !card;
+        }
+        submit.textContent = card ? "결제하기" : "주문하기";
+    }
+    for (const radio of form.querySelectorAll('input[name="payment"]')) {
+        radio.addEventListener("change", showPayment);
+    }
+    showPayment();
+
     // "우편번호 찾기": Kakao's postcode service (its own window). Its script loads on the first press; the page's
     // Content-Security-Policy allows that host on this page only. Typing the address stays possible.
     const POSTCODE_SCRIPT = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";

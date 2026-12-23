@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('결제하지 못했어요')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main shop-narrow">
+    <div class="shop-heading"><h1>결제하지 못했어요</h1></div>
+    <section class="shop-box">
+        <p th:text="${message}">이유</p>
+        <p class="shop-muted">결제가 끝나지 않았으니 돈은 나가지 않았어요.</p>
+        <a th:if="${orderId != null}" class="shop-btn primary wide" th:href="@{/shop/orders/{id}/pay(id=${orderId})}">다시 결제하기</a>
+        <a th:if="${orderId != null}" class="shop-btn wide" th:href="@{/shop/orders/{id}(id=${orderId})}">주문 보기</a>
+        <a th:if="${orderId == null}" class="shop-btn wide" th:href="@{/shop/orders}">내 주문</a>
+    </section>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

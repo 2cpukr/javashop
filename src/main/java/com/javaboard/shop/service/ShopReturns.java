@@ -62,7 +62,7 @@ public class ShopReturns {
         var until = lines.stream().map(Returnable::until).max(Comparator.naturalOrder()).orElse(null);
         return new ReturnOptions(lines.stream().map(line -> new ReturnOptions.Line(line.item().getId(),
                 line.item().label(), amount(line.item()))).toList(), until, rules.days(), rules.shipping(),
-                cancelable(order, requests), order.getTotal(), records.views(orderId));
+                cancelable(order, requests), order.getTotal(), records.views(orderId), order.card());
     }
 
     public ShopReturn request(Long userId, Long orderId, ReturnRequest request) {
@@ -71,7 +71,7 @@ public class ShopReturns {
                 .orElseThrow(ShopReturns::notFound);
         var kind = request.kindOf();
         var reason = kind == ReturnKind.CANCEL ? null : request.reasonOf();
-        request.check(kind);
+        request.check(kind, !order.card());
         var requests = records.ofOrder(orderId);
         List<ShopOrderItem> items;
         long goods;
@@ -94,7 +94,7 @@ public class ShopReturns {
             goods = Math.min(items.stream().mapToLong(ShopReturns::amount).sum(), order.getTotal());
             shipping = reason.memberPays() ? policy.current().shipping() * 2 : 0;
         }
-        var account = kind.refunds() ? new ShopRefundAccount(null, request.bank(), request.accountNumber(), request.holder())
+        var account = kind.refunds() && !order.card() ? new ShopRefundAccount(null, request.bank(), request.accountNumber(), request.holder())
                 : null;
         var saved = records.save(new ShopReturn(orderId, kind, reason, request.detail(), goods, shipping), items, account);
         support.events().byMember(orderId, OrderEventKind.RETURN_REQUESTED, OrderEventKind.join(kind.name(),

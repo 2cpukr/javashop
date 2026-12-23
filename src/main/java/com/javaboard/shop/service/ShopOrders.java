@@ -68,6 +68,12 @@ public class ShopOrders {
         return addresses.findById(userId).map(ShopAddress::recipient);
     }
 
+    /** Whether the order form offers card payment (토스페이먼츠 on, with keys that fit). */
+    @Transactional(readOnly = true)
+    public boolean cardReady() {
+        return money.cardReady();
+    }
+
     /** The service time zone's date today (installation dates start tomorrow). */
     public LocalDate today() {
         return LocalDate.now(support.timeZone().zone());
@@ -84,6 +90,10 @@ public class ShopOrders {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "주문할 상품이 장바구니에 없습니다.");
         }
         var installation = lines.stream().anyMatch(CartLine::install);
+        var method = request.paymentMethod();
+        if (method == PaymentMethod.CARD && !money.cardReady()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "payment", "지금은 카드 결제를 쓸 수 없습니다. 무통장 입금을 골라 주세요.");
+        }
         var consentNeeded = consentNeeded(userId);
         request.check(today(), installation, consentNeeded);
         var priced = money.pricing().price(userId, lines, request.postcode(), request.coupons());
@@ -94,17 +104,18 @@ public class ShopOrders {
         }
         var recipient = request.recipient();
         var order = new ShopOrder(userId, recipient, installation ? request.installDate() : null,
-                installation ? OrderRequestText.orNull(request.installRequest()) : null, PaymentMethod.BANK_TRANSFER,
-                request.depositorName().strip());
+                installation ? OrderRequestText.orNull(request.installRequest()) : null, method,
+                method == PaymentMethod.CARD ? null : request.depositorName().strip());
         var totals = priced.totals();
         var days = Math.clamp(money.settings().getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS), 1, 30);
+        var due = method == PaymentMethod.CARD ? Duration.ofMinutes(money.cardWaitMinutes()) : Duration.ofDays(days);
         var receipt = request.receipt();
         if (receipt.isPresent()) {
             order.askCashReceipt(receipt.get(), request.cashReceiptNumber().strip());
         }
         order.setTotals(totals.goods(), totals.installation(), totals.shipping(), totals.extraShipping(),
                 totals.extra().region(), totals.discount(),
-                Instant.now().plus(Duration.ofDays(days)));
+                Instant.now().plus(due));
         order = orders.save(order);
         money.coupons().useOn(userId, order.getId(), priced.applied());
         for (var line : lines) {
@@ -121,15 +132,16 @@ public class ShopOrders {
             addresses.findById(userId).ifPresentOrElse(saved -> saved.keep(recipient),
                     () -> addresses.save(new ShopAddress(userId, recipient)));
         }
-        support.events().byMember(order.getId(), OrderEventKind.PLACED, null);
+        support.events().byMember(order.getId(), OrderEventKind.PLACED, order.card() ? OrderEventKind.CARD : null);
         support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_PLACE, member, "order=" + order.getId());
         return order;
     }
 
-    /** The member's orders waiting for their deposit, oldest first. */
+    /** The member's bank-transfer orders waiting for their deposit, oldest first (card orders wait on the pay page). */
     @Transactional(readOnly = true)
     public List<ShopOrder> awaitingDeposit(Long userId) {
-        return orders.findByUserIdAndStatusOrderByIdAsc(userId, OrderStatus.AWAITING_DEPOSIT);
+        return orders.findByUserIdAndStatusOrderByIdAsc(userId, OrderStatus.AWAITING_DEPOSIT).stream()
+                .filter(order -> !order.card()).toList();
     }
 
     /** Cancels the member's order while it waits for the deposit, and puts the stock back. */
@@ -153,8 +165,9 @@ public class ShopOrders {
             return false;
         }
         cancelAndReturnStock(order);
-        support.events().bySystem(orderId, OrderEventKind.EXPIRED, null);
-        support.audit().recordSystemAction(ShopAuditAction.SHOP_ORDER_EXPIRE, String.valueOf(orderId), "reason=deposit_due");
+        support.events().bySystem(orderId, OrderEventKind.EXPIRED, order.card() ? OrderEventKind.CARD : null);
+        support.audit().recordSystemAction(ShopAuditAction.SHOP_ORDER_EXPIRE, String.valueOf(orderId),
+                order.card() ? "reason=payment_due" : "reason=deposit_due");
         return true;
     }
 

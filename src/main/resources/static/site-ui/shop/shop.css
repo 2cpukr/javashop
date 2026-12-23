@@ -93,6 +93,10 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
 .shop-option span+span{text-align:right}
 .shop-option:has(input:checked),.shop-option.on{border-color:#336699;background:#f0f6fc}
 .shop-option.off{color:#9ca3af;cursor:default}
+.shop-pay-methods .shop-option{flex-wrap:wrap}
+.shop-pay-methods .shop-option span+span{flex-basis:100%;text-align:left}
+.shop-pay-box{border:1px dashed #93c5fd;border-radius:8px;min-height:120px;margin-top:12px}
+.shop-pay-box.window{border:0;min-height:0}
 .shop-qty{display:flex;align-items:center;gap:8px;margin-top:12px;color:#4b5563}
 .shop-qty input{width:70px;border:1px solid #d1d5db;border-radius:6px;padding:6px 8px}
 .shop-choose{margin-top:12px}
@@ -187,3 +191,4 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
   .shop-steps li{font-size:12px;padding:8px 2px}
   .shop-history li{flex-direction:column;gap:0}
 }
+.shop-hidden-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}

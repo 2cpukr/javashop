@@ -16,6 +16,7 @@ import com.javaboard.shop.service.ShopOrderTracking;
 import com.javaboard.shop.service.ShopReturns;
 import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
+import com.javaboard.shop.service.pay.ShopCardPayments;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -32,7 +33,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * The order form (with its coupons and the price as the address and coupons change), placing an order (bank transfer),
+ * The order form (with its coupons and the price as the address and coupons change), placing an order (bank transfer,
+ * or card: then on to the pay page),
  * "내 주문" and canceling an unpaid order. Members only.
  */
 @Controller
@@ -44,9 +46,11 @@ public class ShopOrderController {
     private final ShopPricing pricing;
     private final ShopOrderTracking tracking;
     private final ShopReturns returns;
+    private final ShopCardPayments cards;
 
     public ShopOrderController(ShopCart cart, ShopOrders orders, ShopSettings settings, ShopPricing pricing,
-                               ShopOrderTracking tracking, ShopReturns returns) {
+                               ShopOrderTracking tracking, ShopReturns returns, ShopCardPayments cards) {
+        this.cards = cards;
         this.tracking = tracking;
         this.returns = returns;
         this.cart = cart;
@@ -62,7 +66,8 @@ public class ShopOrderController {
         var userId = ShopMember.id(authentication);
         var saved = orders.savedAddress(userId).orElse(new Recipient("", "", "", "", ""));
         var request = new OrderRequest(saved.name(), saved.phone(), saved.postcode(), saved.address1(), saved.address2(),
-                null, null, saved.name(), true, false, CouponChoice.NONE, lines, null, null);
+                null, null, saved.name(), true, false, CouponChoice.NONE, lines, null, null,
+                orders.cardReady() ? "CARD" : null);
         return showForm(userId, request, null, response, model);
     }
 
@@ -82,15 +87,17 @@ public class ShopOrderController {
                         @RequestParam(required = false) List<Long> lines,
                         @RequestParam(required = false) String cashReceipt,
                         @RequestParam(required = false) String cashReceiptNumber,
+                        @RequestParam(required = false) String payment,
                         Authentication authentication, HttpServletResponse response, Model model) {
         var userId = ShopMember.id(authentication);
         var request = new OrderRequest(name, phone, postcode, address1, address2, installDate, installRequest,
                 depositorName, keepAddress, agree,
                 CouponChoice.ofForm(lineCoupon, orderCoupon, shippingCoupon, installCoupon), lines, cashReceipt,
-                cashReceiptNumber);
+                cashReceiptNumber, payment);
         try {
             var order = orders.place(userId, request);
-            return "redirect:/shop/orders/" + order.getId() + "?placed";
+            return order.card() ? "redirect:/shop/orders/" + order.getId() + "/pay"
+                    : "redirect:/shop/orders/" + order.getId() + "?placed";
         } catch (BusinessException refused) {
             return showForm(userId, request, refused.getMessage(), response, model);
         }
@@ -126,6 +133,7 @@ public class ShopOrderController {
         model.addAttribute("returns", returns.options(userId, id));
         model.addAttribute("placed", placed != null);
         model.addAttribute("bankAccount", settings.get(ShopSettings.BANK_ACCOUNT, ""));
+        model.addAttribute("payment", view.order().card() ? cards.info(id).orElse(null) : null);
         return "shop/order-detail";
     }
 
@@ -144,6 +152,7 @@ public class ShopOrderController {
         PostcodeSearch.allow(response);
         model.addAttribute("chosenLines", request.lines());
         model.addAttribute("receipts", CashReceipt.values());
+        model.addAttribute("cardReady", orders.cardReady());
         model.addAttribute("lines", lines);
         var priced = priceOrNot(userId, lines, request);
         model.addAttribute("totals", priced);

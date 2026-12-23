@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * One order with its recipient, for the administrators' "보기" dialog. Opening it is audited (SHOP_ORDER_VIEW): the
- * list shows only the depositor's name.
+ * list shows only the depositor's name. {@code payment}: a card order's approved payment (none otherwise).
  */
 public record AdminOrderView(Long id, String status, String statusLabel, String depositorName, String recipientName,
                              String phone, String postcode, String address1, String address2, LocalDate installDate,
@@ -17,7 +17,8 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                              long extraShipping, String extraShippingRegion, long discountTotal, long total,
                              List<Line> items, boolean deliverable, boolean installation, Delivery delivery,
                              List<OrderEventLine> history, String cashReceipt, String cashReceiptNumber,
-                             Instant cashReceiptIssuedAt, List<ReturnView> returns) {
+                             Instant cashReceiptIssuedAt, List<ReturnView> returns, boolean card,
+                             PaymentInfo payment) {
 
     /** A product of the order; {@code unsent}: no parcel yet and not installed (the 발송 추가 dialog offers it). */
     public record Line(Long id, String productName, long price, boolean install, long installFee, int quantity,
@@ -25,8 +26,8 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
     }
 
     public static AdminOrderView of(ShopOrder order, List<ShopOrderItem> items, Delivery delivery,
-                                    List<OrderEventLine> history, List<ReturnView> returns) {
-        return new AdminOrderView(order.getId(), order.getStatus().name(), order.getStatus().label(),
+                                    List<OrderEventLine> history, List<ReturnView> returns, PaymentInfo payment) {
+        return new AdminOrderView(order.getId(), order.getStatus().name(), order.statusLabel(),
                 order.getDepositorName(), order.getRecipientName(), order.getPhone(), order.getPostcode(),
                 order.getAddress1(), order.getAddress2(), order.getInstallDate(), order.getInstallRequest(),
                 order.getGoodsTotal(), order.getInstallTotal(), order.getShippingTotal(), order.getExtraShipping(),
@@ -35,6 +36,6 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                         item.isInstall(), item.getInstallFee(), item.getQuantity(), item.getShipmentId(), item.unsent()))
                         .toList(), order.deliverable(), order.hasInstallation(), delivery, history,
                 order.getCashReceipt() == null ? null : order.getCashReceipt().label(), order.getCashReceiptNumber(),
-                order.getCashReceiptIssuedAt(), returns);
+                order.getCashReceiptIssuedAt(), returns, order.card(), payment);
     }
 }

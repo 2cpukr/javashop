@@ -213,10 +213,35 @@ public class ShopOrder {
         return status == OrderStatus.AWAITING_DEPOSIT;
     }
 
+    /** Paid by card through the PG (it is 결제 대기 until the PG approves, and no one marks it paid by hand). */
+    public boolean card() {
+        return paymentMethod == PaymentMethod.CARD;
+    }
+
+    /** The status as the member and the administrators read it: a card order is 결제 대기·결제 완료, not 입금. */
+    public String statusLabel() {
+        if (card() && status == OrderStatus.AWAITING_DEPOSIT) {
+            return "결제 대기";
+        }
+        if (card() && status == OrderStatus.PAID) {
+            return "결제 완료";
+        }
+        return status.label();
+    }
+
+    /** The PG approved the card payment; false unless it was waiting for it. */
+    public boolean markCardPaid() {
+        if (!card() || status != OrderStatus.AWAITING_DEPOSIT) {
+            return false;
+        }
+        status = OrderStatus.PAID;
+        return true;
+    }
+
     /** The step after this one (입금 대기 → 입금 확인 → 준비 → 배송·설치 → 완료), or null when there is none. */
     public OrderStatus nextStatus() {
         return switch (status) {
-            case AWAITING_DEPOSIT -> OrderStatus.PAID;
+            case AWAITING_DEPOSIT -> card() ? null : OrderStatus.PAID;
             case PAID -> OrderStatus.PREPARING;
             case PREPARING -> OrderStatus.SHIPPING;
             case SHIPPING -> OrderStatus.DONE;

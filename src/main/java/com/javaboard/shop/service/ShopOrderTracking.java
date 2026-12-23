@@ -30,7 +30,7 @@ public class ShopOrderTracking {
 
     /** Empty unless it is the member's order. */
     public Optional<OrderTracking> of(Long userId, Long orderId) {
-        return orders.findByIdAndUserId(orderId, userId).map(order -> new OrderTracking(order.getStatus(),
+        return orders.findByIdAndUserId(orderId, userId).map(order -> new OrderTracking(order.getStatus(), order.card(),
                 Delivery.of(order, orderItems.findByOrderIdOrderById(orderId), shipments.findByOrderIdOrderById(orderId)),
                 events.forMember(orderId)));
     }

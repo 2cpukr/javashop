@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('결제')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main shop-narrow" th:with="order=${page.order()}">
+    <div class="shop-heading"><h1>결제</h1></div>
+    <section class="shop-box">
+        <h2 th:text="'주문 ' + ${order.id}">주문</h2>
+        <div class="shop-sum-row" th:each="item : ${page.items()}">
+            <span th:text="${item.productName} + ' ×' + ${item.quantity} + (${item.install} ? ' (설치까지)' : '')">상품</span>
+            <span th:text="${#numbers.formatInteger(item.unitPrice * item.quantity + item.installFee * item.quantity, 1, 'COMMA')} + '원'">0원</span>
+        </div>
+        <div class="shop-sum-row total"><span>결제할 금액</span><span th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</span></div>
+    </section>
+    <!--/* Toss's widget draws its payment methods and terms here (a 결제위젯 key); with an API key its window opens on the button. */-->
+    <div id="shop-pay" th:attr="data-script=${tossScript},data-client-key=${page.clientKey()},data-widget=${page.widget()},
+            data-order-id=${page.pgOrderId()},data-order-name=${page.orderName()},data-amount=${order.total},
+            data-success=${successPath},data-fail=${failPath}">
+        <div th:if="${page.widget()}" id="pay-methods" class="shop-pay-box"></div>
+        <div th:if="${page.widget()}" id="pay-agreement"></div>
+    </div>
+    <p class="shop-warn" id="pay-error" role="alert" hidden></p>
+    <button type="button" id="pay-button" class="shop-btn primary wide" disabled
+            th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원 결제하기'">결제하기</button>
+    <p class="shop-muted" th:text="|결제가 끝나면 주문 화면으로 돌아와요. ${page.waitMinutes()}분 안에 결제하지 않으면 주문이 저절로 취소돼요.|">안내</p>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+<script defer th:src="@{/site-ui/shop/pay.js}"></script>
+</body>
+</html>
