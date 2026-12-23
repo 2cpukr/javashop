@@ -5,6 +5,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.service.ShopSettingsAdmin;
 import com.javaboard.shop.service.ShopCarriers;
 import com.javaboard.shop.service.ShopFooter;
+import com.javaboard.shop.service.ShopAddressRetention;
 import com.javaboard.shop.service.ShopReturnPolicy;
 import com.javaboard.shop.service.pay.ShopPaymentSettings;
 import com.javaboard.shop.service.ShopShippingRegions;
@@ -27,9 +28,12 @@ public class ShopSettingsAdminPage {
     private final ShopFooter footer;
     private final ShopReturnPolicy returns;
     private final ShopPaymentSettings payment;
+    private final ShopAddressRetention retention;
 
     public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions, ShopCarriers carriers,
-                                 ShopFooter footer, ShopReturnPolicy returns, ShopPaymentSettings payment) {
+                                 ShopFooter footer, ShopReturnPolicy returns, ShopPaymentSettings payment,
+                                 ShopAddressRetention retention) {
+        this.retention = retention;
         this.payment = payment;
         this.footer = footer;
         this.returns = returns;
@@ -43,6 +47,7 @@ public class ShopSettingsAdminPage {
         model.addAttribute("settings", settings.current());
         model.addAttribute("returnPolicy", returns.current());
         model.addAttribute("payment", payment.view());
+        model.addAttribute("addressKeepDays", retention.keepDays());
         model.addAttribute("regions", regions.list());
         model.addAttribute("carriers", carriers.list());
         model.addAttribute("footer", footer.current());

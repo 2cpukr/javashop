@@ -18,7 +18,7 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                              List<Line> items, boolean deliverable, boolean installation, Delivery delivery,
                              List<OrderEventLine> history, String cashReceipt, String cashReceiptNumber,
                              Instant cashReceiptIssuedAt, List<ReturnView> returns, boolean card,
-                             PaymentInfo payment) {
+                             PaymentInfo payment, Instant maskedAt) {
 
     /** A product of the order; {@code unsent}: no parcel yet and not installed (the 발송 추가 dialog offers it). */
     public record Line(Long id, String productName, long price, boolean install, long installFee, int quantity,
@@ -36,6 +36,6 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                         item.isInstall(), item.getInstallFee(), item.getQuantity(), item.getShipmentId(), item.unsent()))
                         .toList(), order.deliverable(), order.hasInstallation(), delivery, history,
                 order.getCashReceipt() == null ? null : order.getCashReceipt().label(), order.getCashReceiptNumber(),
-                order.getCashReceiptIssuedAt(), returns, order.card(), payment);
+                order.getCashReceiptIssuedAt(), returns, order.card(), payment, order.getMaskedAt());
     }
 }

@@ -1,5 +1,6 @@
 package com.javaboard.shop.repository;
 
+import com.javaboard.shop.domain.ReturnStatus;
 import com.javaboard.shop.domain.OrderStatus;
 import com.javaboard.shop.domain.ShopOrder;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,6 +30,13 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
     @Query("select o.id from ShopOrder o where o.status = :status and o.depositDueAt < :now order by o.id")
     List<Long> findDueIds(OrderStatus status, Instant now);
+
+    /** Orders finished before {@code before} whose recipient is still kept, without a 반품·교환·취소 still open. */
+    @Query("""
+            select o.id from ShopOrder o where o.maskedAt is null and o.closedAt < :before
+            and not exists (select r.id from ShopReturn r where r.orderId = o.id and r.status in :open)
+            order by o.id""")
+    List<Long> findToMask(Instant before, Collection<ReturnStatus> open);
 
     /**
      * Orders for the shop's administrators, newest first, by the list's filters ({@code null} or {@code false}: any);

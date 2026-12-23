@@ -43,7 +43,8 @@ public enum ShopAuditAction implements AuditActionType {
     SHOP_RETURN_EXCHANGED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/exchanged", "SHOP_RETURN"),
     SHOP_REFUND_ACCOUNT_VIEW(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/account", "SHOP_RETURN"),
     SHOP_ORDER_CARD_PAY(AuditLogKind.MEMBER, "GET", "/shop/pay/toss/success", "SHOP_ORDER"),
-    SHOP_ORDER_CARD_CANCEL(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER");
+    SHOP_ORDER_CARD_CANCEL(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
+    SHOP_ORDER_MASK(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/mask", "SHOP_ORDER");
 
     private final AuditLogKind kind;
     private final String httpMethod;

@@ -90,7 +90,7 @@ public class ShopReturnRecords {
 
     @Transactional(readOnly = true)
     public long openOrderCount() {
-        return returns.countOrdersWith(List.of(ReturnStatus.REQUESTED, ReturnStatus.PICKING_UP, ReturnStatus.ARRIVED));
+        return returns.countOrdersWith(ReturnStatus.OPEN);
     }
 
     /** The order's requests, oldest first, as the member and the administrators read them. */

@@ -54,6 +54,14 @@ window.adminApi.saveForm(returnsForm, {
     done: "반품·교환·환불 기준을 저장했습니다."
 });
 
+const keepForm = document.querySelector("#keep-form");
+window.adminApi.saveForm(keepForm, {
+    errors: document.querySelector("#keep-errors"),
+    labels: { days: "보관 기간" },
+    send: () => request("address-keep", { method: "PUT", json: { days: number(keepForm.elements.days) } }),
+    done: "받는 분 정보 보관 기간을 저장했습니다."
+});
+
 const paymentForm = document.querySelector("#payment-form");
 window.adminApi.saveForm(paymentForm, {
     errors: document.querySelector("#payment-errors"),

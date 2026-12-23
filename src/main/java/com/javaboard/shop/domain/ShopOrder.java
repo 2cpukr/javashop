@@ -111,6 +111,14 @@ public class ShopOrder {
     @Column(name = "cash_receipt_issued_at")
     private Instant cashReceiptIssuedAt;
 
+    /** When it was finished (완료) or canceled: the 받는 분 정보 보관 counts from here. */
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    /** When the recipient was masked (ShopAddressRetention); null while it is kept. */
+    @Column(name = "masked_at")
+    private Instant maskedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -155,12 +163,18 @@ public class ShopOrder {
         this.cashReceiptNumber = kind == null ? null : number;
     }
 
-    /** Marks the 현금영수증 issued at 홈택스; false when none was asked or it already was. */
+    /**
+     * Marks the 현금영수증 issued at 홈택스; false when none was asked or it already was. A masked order kept the number
+     * only for this, so it is cleared now.
+     */
     public boolean markCashReceiptIssued() {
         if (cashReceipt == null || cashReceiptIssuedAt != null) {
             return false;
         }
         cashReceiptIssuedAt = Instant.now();
+        if (masked()) {
+            cashReceiptNumber = null;
+        }
         return true;
     }
 
@@ -255,6 +269,9 @@ public class ShopOrder {
             return false;
         }
         status = next;
+        if (next == OrderStatus.DONE) {
+            closedAt = Instant.now();
+        }
         return true;
     }
 
@@ -266,7 +283,47 @@ public class ShopOrder {
     public void cancel() {
         status = OrderStatus.CANCELED;
         canceledAt = Instant.now();
+        closedAt = canceledAt;
     }
+
+    /**
+     * Masks the recipient for good: the recipient's and the depositor's names keep their first and last letters
+     * (받*분), the phone, address, installation request and 현금영수증 number are cleared. A finished order's number
+     * still to be issued stays until it is ({@link #markCashReceiptIssued}). False when it was masked already.
+     */
+    public boolean maskRecipient() {
+        if (maskedAt != null) {
+            return false;
+        }
+        recipientName = maskName(recipientName);
+        phone = "";
+        postcode = "";
+        address1 = "";
+        address2 = null;
+        installRequest = null;
+        if (depositorName != null) {
+            depositorName = maskName(depositorName);
+        }
+        if (cashReceiptIssuedAt != null || status == OrderStatus.CANCELED) {
+            cashReceiptNumber = null;
+        }
+        maskedAt = Instant.now();
+        return true;
+    }
+
+    static String maskName(String name) {
+        if (name == null || name.length() < 2) {
+            return "*";
+        }
+        if (name.length() == 2) {
+            return name.charAt(0) + "*";
+        }
+        return name.charAt(0) + "*".repeat(name.length() - 2) + name.charAt(name.length() - 1);
+    }
+
+    public Instant getClosedAt() { return closedAt; }
+    public Instant getMaskedAt() { return maskedAt; }
+    public boolean masked() { return maskedAt != null; }
 
     public Long getId() { return id; }
     public Long getUserId() { return userId; }

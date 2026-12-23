@@ -97,7 +97,7 @@ function action(label, run) {
 function showReceipt(order) {
     const row = element("div", "flex gap-3");
     const value = element("dd", "flex flex-1 flex-wrap items-center gap-2 text-slate-900",
-        `${order.cashReceipt} · ${order.cashReceiptNumber}`);
+        `${order.cashReceipt} · ${order.cashReceiptNumber ?? "가림"}`);
     if (order.cashReceiptIssuedAt) {
         value.append(badge("발행함", "bg-emerald-50 text-emerald-700 ring-emerald-200"));
     } else if (order.status === "AWAITING_DEPOSIT" || order.status === "CANCELED") {
@@ -247,8 +247,13 @@ async function load() {
             field("입금자명", order.depositorName);
         }
         field("받는 분", order.recipientName);
-        field("연락처", order.phone);
-        field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
+        if (order.maskedAt) {
+            field("연락처", "가림");
+            field("주소", "가림 (보관 기간이 지나 지웠어요)");
+        } else {
+            field("연락처", order.phone);
+            field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
+        }
         if (order.installDate) {
             field("설치 희망일", order.installDate);
             field("설치 요청", order.installRequest);

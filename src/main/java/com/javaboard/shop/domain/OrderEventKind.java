@@ -25,7 +25,8 @@ public enum OrderEventKind {
     CANCELED,
     EXPIRED,
     CARD_PAID,
-    CARD_CANCELED;
+    CARD_CANCELED,
+    MASKED;
 
     /** EXPIRED's detail for a card order (its payment time passed, not a deposit's). */
     public static final String CARD = "CARD";
@@ -54,6 +55,7 @@ public enum OrderEventKind {
             case EXPIRED -> CARD.equals(parts[0]) ? "결제 시간이 지나 취소" : "입금 기한이 지나 취소";
             case CARD_PAID -> "카드 결제" + (parts[0].isEmpty() ? "" : " (" + parts[0] + ")");
             case CARD_CANCELED -> "카드 결제 취소 " + won(parts[0]);
+            case MASKED -> "받는 분 정보 가림";
         };
     }
 
@@ -87,6 +89,7 @@ public enum OrderEventKind {
             case EXPIRED -> CARD.equals(parts[0]) ? "결제하지 않아 주문이 취소됐어요" : "입금 기한이 지나 취소됐어요";
             case CARD_PAID -> "결제했어요";
             case CARD_CANCELED -> "카드 결제 " + won(parts[0]) + "을 취소했어요";
+            case MASKED -> "보관 기간이 지나 받는 분 정보를 가렸어요";
         };
     }
 
