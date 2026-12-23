@@ -97,7 +97,7 @@ function action(label, run) {
 function showReceipt(order) {
     const row = element("div", "flex gap-3");
     const value = element("dd", "flex flex-1 flex-wrap items-center gap-2 text-slate-900",
-        `${order.cashReceipt} · ${order.cashReceiptNumber}`);
+        `${order.cashReceipt} · ${order.cashReceiptNumber ?? "가림"}`);
     if (order.cashReceiptIssuedAt) {
         value.append(badge("발행함", "bg-emerald-50 text-emerald-700 ring-emerald-200"));
     } else if (order.status === "AWAITING_DEPOSIT" || order.status === "CANCELED") {

@@ -113,7 +113,7 @@
         <form id="keep-form" class="admin-card" novalidate aria-labelledby="keep-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="keep-title" class="text-base font-semibold text-slate-900">받는 분 정보 보관</h2>
-                <p class="mt-1 text-sm text-slate-500">끝난 주문의 이름·휴대폰·주소를 이 기간 뒤 가려요. 금액·상품 같은 주문 기록은 5년 남겨요.</p>
+                <p class="mt-1 text-sm text-slate-500">끝난 주문의 이름·휴대폰·주소·현금영수증 번호를 이 기간 뒤 가려요. 금액·상품 같은 주문 기록은 5년 남겨요.</p>
             </div>
             <div class="space-y-4 px-5 py-4">
                 <label class="block max-w-xs">
@@ -121,7 +121,7 @@
                     <input name="days" type="number" min="30" max="1825" step="1" required inputmode="numeric" th:value="${addressKeepDays}" class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">주문이 끝난 날(완료·취소)부터. 30~1825일. 반품 신청 기간보다 길어야 해요. 처리 중인 반품·교환이 있으면 끝날 때까지 기다려요.</span>
                 </label>
-                <p class="text-sm text-slate-700">가린 뒤에는 이름은 가운데를 *로, 휴대폰·주소·설치 요청은 지워요. 되돌릴 수 없어요. 회원이 "다음 주문에도 쓰기"로 저장한 배송지는 그대로예요.</p>
+                <p class="text-sm text-slate-700">가린 뒤에는 이름(받는 분·입금자)은 가운데를 *로, 휴대폰·주소·설치 요청·현금영수증 번호는 지워요. 아직 발행하지 않은 현금영수증 번호는 발행한 뒤에 지워요. 되돌릴 수 없어요. 회원이 "다음 주문에도 쓰기"로 저장한 배송지는 그대로예요.</p>
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
                 <div th:replace="~{admin/dialogs :: errors('keep-errors')}"></div>

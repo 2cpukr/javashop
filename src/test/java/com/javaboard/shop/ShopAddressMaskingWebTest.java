@@ -1,6 +1,7 @@
 package com.javaboard.shop;
 
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.shop.domain.CashReceipt;
 import com.javaboard.shop.domain.ReturnKind;
 import com.javaboard.shop.domain.ShopCategory;
 import com.javaboard.shop.domain.ShopProduct;
@@ -73,6 +74,37 @@ class ShopAddressMaskingWebTest extends ShopWebTest {
                 .contains("홍*동", "가림", "보관 기간이 지나 받는 분 정보를 가렸어요").doesNotContain("010-1111-2222", "서울시 가림로 1");
         assertThat(sendJson("POST", "/api/admin/shop/orders/" + old + "/info", ADMIN, ADMIN_PASSWORD, "").body())
                 .contains("\"maskedAt\":\"", "\"phone\":\"\"", "받는 분 정보 가림");
+    }
+
+    /** The depositor's name and the 현금영수증 number go too; a number still to be issued waits until it is. */
+    @Test
+    void theDepositorAndTheCashReceiptNumberAreMaskedToo() {
+        var user = "shop-mask-receipt";
+        members().member(user, MEMBER_PASSWORD, "영수증회원");
+        var issued = receipt(order(user), true);
+        var waiting = receipt(order(user), false);
+        closed(issued, 91);
+        closed(waiting, 91);
+
+        masking.maskDue();
+        var done = orders.findById(issued).orElseThrow();
+        assertThat(done.getDepositorName()).isEqualTo("홍*동");
+        assertThat(done.getCashReceiptNumber()).isNull();
+        var pending = orders.findById(waiting).orElseThrow();
+        assertThat(pending.masked()).isTrue();
+        assertThat(pending.getDepositorName()).isEqualTo("홍*동");
+        assertThat(pending.getCashReceiptNumber()).isEqualTo("01011112222");
+        assertThat(pending.markCashReceiptIssued()).isTrue();
+        assertThat(pending.getCashReceiptNumber()).isNull();
+    }
+
+    private Long receipt(Long orderId, boolean issued) {
+        var order = orders.findById(orderId).orElseThrow();
+        order.askCashReceipt(CashReceipt.values()[0], "01011112222");
+        if (issued) {
+            order.markCashReceiptIssued();
+        }
+        return orders.save(order).getId();
     }
 
     @Test

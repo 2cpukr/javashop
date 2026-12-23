@@ -163,12 +163,18 @@ public class ShopOrder {
         this.cashReceiptNumber = kind == null ? null : number;
     }
 
-    /** Marks the 현금영수증 issued at 홈택스; false when none was asked or it already was. */
+    /**
+     * Marks the 현금영수증 issued at 홈택스; false when none was asked or it already was. A masked order kept the number
+     * only for this, so it is cleared now.
+     */
     public boolean markCashReceiptIssued() {
         if (cashReceipt == null || cashReceiptIssuedAt != null) {
             return false;
         }
         cashReceiptIssuedAt = Instant.now();
+        if (masked()) {
+            cashReceiptNumber = null;
+        }
         return true;
     }
 
@@ -281,8 +287,9 @@ public class ShopOrder {
     }
 
     /**
-     * Masks the recipient for good: the name keeps its first and last letters (받*분), the phone, address and
-     * installation request are cleared. False when it was masked already.
+     * Masks the recipient for good: the recipient's and the depositor's names keep their first and last letters
+     * (받*분), the phone, address, installation request and 현금영수증 number are cleared. A finished order's number
+     * still to be issued stays until it is ({@link #markCashReceiptIssued}). False when it was masked already.
      */
     public boolean maskRecipient() {
         if (maskedAt != null) {
@@ -294,6 +301,12 @@ public class ShopOrder {
         address1 = "";
         address2 = null;
         installRequest = null;
+        if (depositorName != null) {
+            depositorName = maskName(depositorName);
+        }
+        if (cashReceiptIssuedAt != null || status == OrderStatus.CANCELED) {
+            cashReceiptNumber = null;
+        }
         maskedAt = Instant.now();
         return true;
     }

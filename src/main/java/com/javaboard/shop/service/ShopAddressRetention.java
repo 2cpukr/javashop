@@ -16,8 +16,9 @@ import java.util.List;
 
 /**
  * 받는 분 정보 보관: a finished order (완료 or 취소, with no 반품·교환·취소 still open) keeps its recipient for
- * {@code shop.address_keep_days} days (default 90, longer than the 반품 days), then the name is masked and the phone,
- * address and installation request are cleared for good. The order's amounts and products stay (5 years). The
+ * {@code shop.address_keep_days} days (default 90, longer than the 반품 days), then the names (recipient, depositor) are
+ * masked and the phone, address, installation request and 현금영수증 number are cleared for good (a number not issued
+ * yet, once it is). The order's amounts and products stay (5 years). The
  * address a member saved for their next order (shop_addresses) is theirs and is not touched.
  */
 @Service
