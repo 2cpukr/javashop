@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -59,6 +60,11 @@ public class ShopReturnRecords {
     @Transactional(readOnly = true)
     public List<ShopReturn> ofOrder(Long orderId) {
         return returns.findByOrderIdOrderById(orderId);
+    }
+
+    /** What the requests' refunds gave back so far. */
+    static long refunded(List<ShopReturn> requests) {
+        return requests.stream().map(ShopReturn::getRefundAmount).filter(Objects::nonNull).mapToLong(Long::longValue).sum();
     }
 
     /** The order lines asked back by requests that were not refused (they cannot be asked again). */
