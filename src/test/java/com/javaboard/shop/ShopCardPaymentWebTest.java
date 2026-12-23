@@ -134,6 +134,23 @@ class ShopCardPaymentWebTest extends ShopWebTest {
     }
 
     @Test
+    void aVirtualAccountNobodyPaidIntoIsNotAPayment() throws Exception {
+        var user = "shop-card-virtual";
+        members().member(user, MEMBER_PASSWORD, "가상계좌");
+        cart(user);
+        post(user, "/shop/orders", cardOrder());
+        var order = orders.findByUserIdOrderByIdDesc(members().id(user)).getFirst();
+        page("/shop/orders/" + order.getId() + "/pay", user, MEMBER_PASSWORD);
+        var pgOrderId = payments.findById(order.getId()).orElseThrow().getPgOrderId();
+        assertThat(page(success("virtual-account", pgOrderId, 1_000_000), user, MEMBER_PASSWORD).body())
+                .contains("나중에 입금하는 방법으로는 결제할 수 없습니다");
+        assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.AWAITING_DEPOSIT);
+        assertThat(payments.findById(order.getId()).orElseThrow().approved()).isFalse();
+        // The account is closed at Toss, so no money comes in for it later.
+        assertThat(calls()).last().asString().startsWith("cancel virtual-account");
+    }
+
+    @Test
     void anExpiredOrRefusedPaymentIsNotApprovedAndTheShopsCancelGivesTheMoneyBack() throws Exception {
         var user = "shop-card-late";
         members().member(user, MEMBER_PASSWORD, "카드늦음");
@@ -239,9 +256,13 @@ class ShopCardPaymentWebTest extends ShopWebTest {
                     if (key.equals("refuse-me")) {
                         status = 400;
                         answer = "{\"code\":\"REJECT_CARD_COMPANY\",\"message\":\"카드사에서 거절했습니다.\"}";
+                    } else if (key.equals("virtual-account")) {
+                        answer = """
+                                {"paymentKey":"%s","orderId":"%s","totalAmount":%s,"method":"가상계좌","approvedAt":null,
+                                 "status":"WAITING_FOR_DEPOSIT"}""".formatted(key, orderId, amount);
                     } else {
                         answer = """
-                                {"paymentKey":"%s","orderId":"%s","totalAmount":%s,"method":"카드",
+                                {"paymentKey":"%s","orderId":"%s","totalAmount":%s,"method":"카드","status":"DONE",
                                  "approvedAt":"2026-12-23T19:42:00+09:00","card":{"issuerCode":"41","approveNo":"30012345"},
                                  "receipt":{"url":"https://dashboard.tosspayments.com/receipt/redirection?id=x"}}"""
                                 .formatted(key, orderId, amount);

@@ -46,12 +46,24 @@ public class TossClient {
                            String approvalNumber, String receiptUrl, Instant approvedAt) {
     }
 
+    /**
+     * Approves the payment. Toss also answers 200 for a virtual account nobody has paid into yet
+     * ({@code WAITING_FOR_DEPOSIT}), so only {@code DONE} with this order's number and amount is a payment; anything
+     * else is canceled at Toss, so that no money can come in for it later, and refused.
+     */
     public Approved confirm(String paymentKey, String orderId, long amount) {
         var body = new LinkedHashMap<String, Object>();
         body.put("paymentKey", paymentKey);
         body.put("orderId", orderId);
         body.put("amount", amount);
         var answer = post("/v1/payments/confirm", body, "confirm-" + orderId);
+        if (!"DONE".equals(text(answer, "status")) || !orderId.equals(text(answer, "orderId"))
+                || answer.path("totalAmount").asLong() != amount) {
+            log.warn("토스페이먼츠 승인 응답이 결제 완료가 아닙니다: status={}", text(answer, "status"));
+            abandon(paymentKey, orderId);
+            throw new BusinessException(HttpStatus.CONFLICT, "가상계좌처럼 나중에 입금하는 방법으로는 결제할 수 없습니다. "
+                    + "이 주문은 취소하고 카드나 간편결제로 다시 주문해 주세요.");
+        }
         var card = answer.path("card");
         var easyPay = text(answer.path("easyPay"), "provider");
         var company = easyPay != null ? easyPay : TossCardCompanies.name(text(card, "issuerCode"));
@@ -66,6 +78,16 @@ public class TossClient {
         body.put("cancelReason", reason);
         body.put("cancelAmount", amount);
         post("/v1/payments/" + paymentKey + "/cancel", body, key);
+    }
+
+    private void abandon(String paymentKey, String orderId) {
+        try {
+            var body = new LinkedHashMap<String, Object>();
+            body.put("cancelReason", "결제가 끝나지 않아 취소합니다.");
+            post("/v1/payments/" + paymentKey + "/cancel", body, "abandon-" + orderId);
+        } catch (BusinessException failed) {
+            log.warn("끝나지 않은 결제를 토스페이먼츠에서 취소하지 못했습니다: {}", failed.getMessage());
+        }
     }
 
     private JsonNode post(String path, Object body, String idempotencyKey) {
