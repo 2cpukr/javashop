@@ -7,11 +7,11 @@
     <article class="shop-detail">
         <div class="shop-gallery">
             <div th:if="${product.photos().isEmpty()}" class="shop-photo" aria-hidden="true"></div>
-            <a th:unless="${product.photos().isEmpty()}" id="shop-big-photo" th:href="@{${product.photos()[0]}}" target="_blank"
+            <a th:unless="${product.photos().isEmpty()}" id="shop-big-photo" th:href="@{${product.gallery()[0].original()}}" target="_blank"
                rel="noopener" aria-label="원본 사진 새 탭으로 보기"><img class="shop-photo" th:src="@{${product.photos()[0]}}" th:alt="${product.name()}"></a>
             <ul th:if="${product.photos().size() > 1}" class="shop-thumbs">
-                <li th:each="photo, at : ${product.photos()}"><a th:href="@{${photo}}" th:classappend="${at.first} ? 'on'"
-                        th:aria-current="${at.first} ? 'true' : null" th:aria-label="|사진 ${at.count} 보기|"><img th:src="@{${photo}}" alt=""></a></li>
+                <li th:each="photo, at : ${product.gallery()}"><a th:href="@{${photo.original()}}" th:attr="data-shown=@{${photo.medium()}}" th:classappend="${at.first} ? 'on'"
+                        th:aria-current="${at.first} ? 'true' : null" th:aria-label="|사진 ${at.count} 보기|"><img th:src="@{${photo.small()}}" alt=""></a></li>
             </ul>
         </div>
         <div>

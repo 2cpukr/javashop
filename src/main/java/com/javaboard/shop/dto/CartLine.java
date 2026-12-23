@@ -1,5 +1,6 @@
 package com.javaboard.shop.dto;
 
+import com.javaboard.shop.service.ShopImageSize;
 import com.javaboard.shop.service.ShopImageStore;
 
 /**
@@ -21,7 +22,7 @@ public record CartLine(Long id, Long productId, Long categoryId, String name, lo
                     int quantity, long shippingFee, int stock, boolean available, String coverImage, Long optionId,
                     boolean extra, boolean fromQuery) {
         this(id, productId, categoryId, name, price, install, installFee, quantity, shippingFee, stock, available,
-                ShopImageStore.url(coverImage), optionId, extra);
+                ShopImageStore.url(coverImage, ShopImageSize.SMALL), optionId, extra);
     }
 
     public long goods() {

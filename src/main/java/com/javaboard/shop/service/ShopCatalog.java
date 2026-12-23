@@ -53,7 +53,7 @@ public class ShopCatalog {
         return products.findByIdAndVisibleTrue(id).map(product -> ProductDetail.of(product,
                 product.getDescriptionDoc() == null ? null
                         : documents.render(product.getDescriptionDoc(), new RenderContext(images.shown(id))),
-                images.photoUrls(id), options.of(product, true)));
+                images.gallery(id), options.of(product, true)));
     }
 
     static String namePattern(String query) {

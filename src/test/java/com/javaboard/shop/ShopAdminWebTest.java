@@ -89,11 +89,11 @@ class ShopAdminWebTest extends WebIntegrationTest {
         assertThat(stored.getCoverImage()).as("the first photo is the cover").isEqualTo(secondName);
         assertThat(stored.getDescription()).contains("굵은 설명").doesNotContain("<");
         var item = send(htmlRequest("/shop/items/" + id)).body();
-        assertThat(item).contains("<strong>굵은 설명</strong>", "/shop-images/" + storedName(inBody),
-                "/shop-images/" + secondName, "/shop-images/" + storedName(photo)).doesNotContain("<script>zqshopscript", "/admin/shop-images", "/shop-admin/");
-        assertThat(send(htmlRequest("/shop")).body()).contains("/shop-images/" + secondName);
+        assertThat(item).contains("<strong>굵은 설명</strong>", "/shop-images/m/" + storedName(inBody),
+                "/shop-images/m/" + secondName, "/shop-images/s/" + storedName(photo)).doesNotContain("<script>zqshopscript", "/admin/shop-images", "/shop-admin/");
+        assertThat(send(htmlRequest("/shop")).body()).contains("/shop-images/s/" + secondName);
         assertThat(send(request("/shop-images/" + secondName)).statusCode()).as("photos are public").isEqualTo(200);
-        assertThat(send(request("/shop/api/v1/products/" + id)).body()).contains("\"photos\":[\"/shop-images/" + secondName);
+        assertThat(send(request("/shop/api/v1/products/" + id)).body()).contains("\"photos\":[\"/shop-images/m/" + secondName);
 
         var noFee = sendJson("PUT", "/api/admin/shop/products/" + id, admin, PASSWORD, """
                 {"name":"관리 1U 서버","price":900000,"installAvailable":true,"visible":true}""");

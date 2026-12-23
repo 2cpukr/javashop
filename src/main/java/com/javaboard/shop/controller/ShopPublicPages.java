@@ -14,6 +14,6 @@ public class ShopPublicPages implements SitePublicPages {
     @Override
     public List<String> paths() {
         return List.of(ShopPageController.HOME, "/shop/items/*", ShopCouponController.ZONE, ShopCartController.GUEST,
-                ShopReturnController.POLICY, ShopImageStore.URL_PREFIX + "*", ShopCatalogApiController.BASE + "/**");
+                ShopReturnController.POLICY, ShopImageStore.URL_PREFIX + "*", ShopImageStore.URL_PREFIX + "*/*", ShopCatalogApiController.BASE + "/**");
     }
 }

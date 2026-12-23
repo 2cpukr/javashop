@@ -7,6 +7,7 @@ import com.javaboard.service.storage.ImageDimensions;
 import com.javaboard.service.storage.LocalFiles;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.shop.domain.ShopImage;
+import com.javaboard.shop.dto.ProductPhoto;
 import com.javaboard.shop.repository.ShopImageRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
@@ -43,10 +46,12 @@ public class ShopImages {
 
     private final ShopImageRepository images;
     private final ShopImageStore store;
+    private final ShopImageCopies copies;
 
-    public ShopImages(ShopImageRepository images, ShopImageStore store) {
+    public ShopImages(ShopImageRepository images, ShopImageStore store, ShopImageCopies copies) {
         this.images = images;
         this.store = store;
+        this.copies = copies;
     }
 
     public long maxBytes() {
@@ -63,8 +68,19 @@ public class ShopImages {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "file", "이미지의 크기를 읽을 수 없습니다. 다른 파일을 고르세요.");
         }
         LocalFiles.deleteOnRollback(path);
+        prepareAfterCommit(name);
         var image = images.save(new ShopImage(name, size.width, size.height));
         return new UploadedImage(image.getId(), ADMIN_URL + "/" + image.getId(), size.width, size.height);
+    }
+
+    /** Makes the smaller copies beside the request, once its transaction gave back the database connection. */
+    private void prepareAfterCommit(String name) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                Thread.ofVirtual().name("shop-image-copies").start(() -> copies.prepare(name));
+            }
+        });
     }
 
     @Transactional(readOnly = true)
@@ -79,9 +95,9 @@ public class ShopImages {
     }
 
     @Transactional(readOnly = true)
-    public List<String> photoUrls(Long productId) {
+    public List<ProductPhoto> gallery(Long productId) {
         return images.findByProductIdAndPhotoTrueOrderBySortOrderAscIdAsc(productId).stream()
-                .map(image -> ShopImageStore.url(image.getStoredName())).toList();
+                .map(image -> ProductPhoto.of(image.getStoredName())).toList();
     }
 
     /** The description images of a product as its page shows them (image id to image). */
@@ -89,7 +105,7 @@ public class ShopImages {
     public Map<Long, RenderContext.ImageView> shown(Long productId) {
         var shown = new HashMap<Long, RenderContext.ImageView>();
         for (var image : images.findByProductId(productId)) {
-            shown.put(image.getId(), new RenderContext.ImageView(ShopImageStore.url(image.getStoredName()),
+            shown.put(image.getId(), new RenderContext.ImageView(ShopImageStore.url(image.getStoredName(), ShopImageSize.MEDIUM),
                     image.getWidth(), image.getHeight()));
         }
         return shown;

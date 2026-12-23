@@ -1,6 +1,7 @@
 package com.javaboard.shop.dto;
 
 import com.javaboard.shop.domain.ShopCoupon;
+import com.javaboard.shop.service.ShopImageSize;
 import com.javaboard.shop.service.ShopImageStore;
 
 import java.time.LocalDate;
@@ -16,6 +17,6 @@ public record ZoneCoupon(Long id, String name, String kindLabel, String appliesT
         return new ZoneCoupon(coupon.getId(), coupon.getName(), coupon.getKind().label(), appliesTo, discount.label(),
                 discount.shortLabel(), discount.terms(),
                 coupon.getEndsOn(), coupon.getValidDays() == null ? 1 : coupon.getValidDays(),
-                ShopImageStore.url(coupon.getImageName()), taken);
+                ShopImageStore.url(coupon.getImageName(), ShopImageSize.MEDIUM), taken);
     }
 }
