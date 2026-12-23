@@ -8,7 +8,6 @@ import com.javaboard.shop.domain.ShopReturn;
 import com.javaboard.shop.dto.ReturnDecision;
 import com.javaboard.shop.repository.ShopCarrierRepository;
 import com.javaboard.shop.repository.ShopOrderRepository;
-import com.javaboard.shop.repository.ShopProductRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +24,16 @@ public class ShopReturnAdmin {
 
     private final ShopReturnRecords records;
     private final ShopOrderRepository orders;
-    private final ShopProductRepository products;
+    private final ShopStock stock;
     private final ShopCarrierRepository carriers;
     private final ShopOrders shopOrders;
     private final OrderSupport support;
 
-    public ShopReturnAdmin(ShopReturnRecords records, ShopOrderRepository orders, ShopProductRepository products,
+    public ShopReturnAdmin(ShopReturnRecords records, ShopOrderRepository orders, ShopStock stock,
                            ShopCarrierRepository carriers, ShopOrders shopOrders, OrderSupport support) {
         this.records = records;
         this.orders = orders;
-        this.products = products;
+        this.stock = stock;
         this.carriers = carriers;
         this.shopOrders = shopOrders;
         this.support = support;
@@ -100,11 +99,7 @@ public class ShopReturnAdmin {
             shopOrders.cancelAndReturnStock(order);
             support.events().byAdmin(order.getId(), OrderEventKind.CANCELED, null);
         } else if (!Boolean.FALSE.equals(decision.restock())) {
-            for (var item : records.itemsOf(request)) {
-                if (item.getProductId() != null) {
-                    products.returnStock(item.getProductId(), item.getQuantity());
-                }
-            }
+            records.itemsOf(request).forEach(stock::giveBack);
         }
         records.endKeepingAccount(id);
         step(request, OrderEventKind.REFUNDED, String.valueOf(amount), ShopAuditAction.SHOP_RETURN_REFUND);

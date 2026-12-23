@@ -12,10 +12,10 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
-/** One line of a member's cart: a product, with or without installation, and how many. */
+/** One line of a member's cart: a product (one of its choices, or one of its extras), with or without installation, and how many. */
 @Entity
 @Table(name = "shop_cart_items", uniqueConstraints = @UniqueConstraint(name = "uk_shop_cart_items_line",
-        columnNames = {"user_id", "product_id", "install"}))
+        columnNames = {"user_id", "product_id", "install", "option_id"}))
 public class ShopCartItem {
 
     public static final int MAX_QUANTITY = 99;
@@ -33,6 +33,10 @@ public class ShopCartItem {
     @Column(nullable = false)
     private boolean install;
 
+    /** The product's choice or extra (ShopProductOption), or null for a product without options. */
+    @Column(name = "option_id")
+    private Long optionId;
+
     @Column(nullable = false)
     private int quantity;
 
@@ -45,9 +49,10 @@ public class ShopCartItem {
     protected ShopCartItem() {
     }
 
-    public ShopCartItem(Long userId, Long productId, boolean install, int quantity) {
+    public ShopCartItem(Long userId, Long productId, Long optionId, boolean install, int quantity) {
         this.userId = userId;
         this.productId = productId;
+        this.optionId = optionId;
         this.install = install;
         setQuantity(quantity);
     }
@@ -72,5 +77,6 @@ public class ShopCartItem {
     public Long getUserId() { return userId; }
     public Long getProductId() { return productId; }
     public boolean isInstall() { return install; }
+    public Long getOptionId() { return optionId; }
     public int getQuantity() { return quantity; }
 }
