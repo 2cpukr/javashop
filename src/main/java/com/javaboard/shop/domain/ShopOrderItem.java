@@ -37,6 +37,13 @@ public class ShopOrderItem {
     @Column(nullable = false)
     private int quantity;
 
+    /** The choice or extra ordered (its stock goes back on a cancel); its name is already in {@code productName}. */
+    @Column(name = "option_id")
+    private Long optionId;
+
+    @Column(name = "option_extra", nullable = false)
+    private boolean optionExtra;
+
     /** The shipment it went in (null: not sent yet). */
     @Column(name = "shipment_id")
     private Long shipmentId;
@@ -53,6 +60,12 @@ public class ShopOrderItem {
         this.install = install;
         this.installFee = installFee;
         this.quantity = quantity;
+    }
+
+    /** The option ordered: an extra's stock is its own, a choice's is also the product's. */
+    public void ofOption(Long optionId, boolean extra) {
+        this.optionId = optionId;
+        this.optionExtra = extra;
     }
 
     public void sendIn(Long shipmentId) {
@@ -78,4 +91,6 @@ public class ShopOrderItem {
     public boolean isInstall() { return install; }
     public long getInstallFee() { return installFee; }
     public int getQuantity() { return quantity; }
+    public Long getOptionId() { return optionId; }
+    public boolean isOptionExtra() { return optionExtra; }
 }

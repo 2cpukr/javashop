@@ -74,6 +74,64 @@
                         <input name="stock" type="number" min="0" step="1" inputmode="numeric" th:value="${product?.stock() ?: 0}" class="admin-input">
                     </label>
                 </div>
+                <!--/* Options (ShopProductOptions): the names and values make the choices' table ("조합 만들기", rows kept by
+                       label), each choice and extra saved with its id. product-edit.js sends them as "options". */-->
+                <fieldset id="choice-box" class="rounded-md border border-slate-200 p-4" th:with="options=${edit.options()}">
+                    <legend class="px-1 text-sm font-medium text-slate-700">선택 옵션 (조합마다 추가 금액·재고)</legend>
+                    <div class="space-y-2">
+                        <div th:each="index : ${#numbers.sequence(0, 2)}" class="option-group flex flex-wrap gap-3"
+                             th:with="group=${index < options.groups().size()} ? ${options.groups()[index]} : null">
+                            <label class="block w-40">
+                                <span class="text-xs text-slate-500" th:text="'옵션 이름 ' + ${index + 1}">옵션 이름 1</span>
+                                <input class="group-name admin-input" maxlength="30" autocomplete="off" th:value="${group?.name()}"
+                                       th:placeholder="${index == 0} ? '예: 메모리' : ''">
+                            </label>
+                            <label class="block flex-1">
+                                <span class="text-xs text-slate-500">값 (쉼표로 나눔)</span>
+                                <input class="group-values admin-input" autocomplete="off"
+                                       th:value="${group == null} ? '' : ${#strings.listJoin(group.values(), ', ')}"
+                                       th:placeholder="${index == 0} ? '예: 16GB, 32GB, 64GB' : ''">
+                            </label>
+                        </div>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500">옵션은 3개까지예요. "조합 만들기"를 누르면 아래 표가 생겨요. 옵션이 있으면 위의 재고 대신 판매하는 조합의 재고를 더해 써요.</p>
+                    <button type="button" id="make-choices" data-manage
+                            class="mt-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">조합 만들기</button>
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-slate-500"><tr><th class="py-1 pr-2">조합</th><th class="pr-2">추가 금액(원)</th><th class="pr-2">재고</th><th>판매</th></tr></thead>
+                            <tbody id="choices" class="divide-y divide-slate-100">
+                                <tr th:each="choice : ${options.choices()}" class="choice-row" th:attr="data-id=${choice.id()},data-label=${choice.label()}">
+                                    <td class="py-1 pr-2 whitespace-nowrap" th:text="${choice.label()}">16GB</td>
+                                    <td class="pr-2"><input class="choice-price admin-input" type="number" min="0" step="1" inputmode="numeric" th:value="${choice.price()}" aria-label="추가 금액"></td>
+                                    <td class="pr-2"><input class="choice-stock admin-input" type="number" min="0" step="1" inputmode="numeric" th:value="${choice.stock()}" aria-label="재고"></td>
+                                    <td><input class="choice-sale admin-checkbox" type="checkbox" th:checked="${choice.onSale()}" aria-label="판매"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </fieldset>
+
+                <fieldset id="extra-box" class="rounded-md border border-slate-200 p-4" th:with="options=${edit.options()}">
+                    <legend class="px-1 text-sm font-medium text-slate-700">추가 상품 (고르면 따로 더함)</legend>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-slate-500"><tr><th class="py-1 pr-2">이름</th><th class="pr-2">금액(원)</th><th class="pr-2">재고</th><th class="pr-2">판매</th><th></th></tr></thead>
+                            <tbody id="extras" class="divide-y divide-slate-100">
+                                <tr th:each="extra : ${options.extras()}" class="extra-row" th:attr="data-id=${extra.id()}">
+                                    <td class="py-1 pr-2"><input class="extra-label admin-input" maxlength="100" th:value="${extra.label()}" aria-label="이름"></td>
+                                    <td class="pr-2"><input class="extra-price admin-input" type="number" min="0" step="1" inputmode="numeric" th:value="${extra.price()}" aria-label="금액"></td>
+                                    <td class="pr-2"><input class="extra-stock admin-input" type="number" min="0" step="1" inputmode="numeric" th:value="${extra.stock()}" aria-label="재고"></td>
+                                    <td class="pr-2"><input class="extra-sale admin-checkbox" type="checkbox" th:checked="${extra.onSale()}" aria-label="판매"></td>
+                                    <td><button type="button" data-manage class="extra-remove rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">빼기</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" id="add-extra" data-manage
+                            class="mt-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">추가 상품 더하기</button>
+                </fieldset>
+
                 <div class="flex flex-wrap items-end gap-3">
                     <label class="flex flex-1 items-center gap-2 pb-2 text-sm text-slate-700">
                         <input name="installAvailable" type="checkbox" class="admin-checkbox" th:checked="${product?.installAvailable()}">
@@ -114,6 +172,23 @@
         </form>
     </div>
 
+    <template id="choice-template">
+        <tr class="choice-row">
+            <td class="py-1 pr-2 whitespace-nowrap"></td>
+            <td class="pr-2"><input class="choice-price admin-input" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="추가 금액"></td>
+            <td class="pr-2"><input class="choice-stock admin-input" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="재고"></td>
+            <td><input class="choice-sale admin-checkbox" type="checkbox" checked aria-label="판매"></td>
+        </tr>
+    </template>
+    <template id="extra-template">
+        <tr class="extra-row">
+            <td class="py-1 pr-2"><input class="extra-label admin-input" maxlength="100" aria-label="이름"></td>
+            <td class="pr-2"><input class="extra-price admin-input" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="금액"></td>
+            <td class="pr-2"><input class="extra-stock admin-input" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="재고"></td>
+            <td class="pr-2"><input class="extra-sale admin-checkbox" type="checkbox" checked aria-label="판매"></td>
+            <td><button type="button" class="extra-remove rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">빼기</button></td>
+        </tr>
+    </template>
     <template id="photo-template">
         <li class="photo-item w-48">
             <img alt="" class="h-48 w-48 rounded-md border border-slate-200 bg-slate-50 object-contain">

@@ -42,7 +42,7 @@
         }
     }
 
-    // A visitor's cart: lines of { productId, install, quantity } in this browser only.
+    // A visitor's cart: lines of { productId, optionId, install, quantity } in this browser only.
     const KEY = "shop.guestCart";
     const guestLines = () => {
         try {
@@ -74,24 +74,52 @@
     };
     showCount();
 
-    // The product page's buttons for a visitor: 담기 keeps the line here; 바로 구매 also goes to sign in and order.
+    // The product page's buttons for a visitor: 담기 keeps the lines here; 바로 구매 also goes to sign in and order.
+    // A product with options gives its picks (options.js): each its own line.
     const add = document.querySelector("#shop-add");
     if (add && !signedIn) {
         add.addEventListener("submit", event => {
             event.preventDefault();
             const productId = Number(add.elements.productId.value);
             const install = add.elements.install.value === "true";
-            const quantity = Math.min(Math.max(Number(add.elements.quantity.value) || 1, 1), 99);
+            const picks = [...add.querySelectorAll('input[name="pick"]')].map(field => {
+                const [id, count] = field.value.split(":").map(Number);
+                return { optionId: id || null, install: field.dataset.extra === "true" ? false : install, quantity: count };
+            });
+            const wanted = picks.length ? picks
+                : [{ optionId: null, install, quantity: Number(add.elements.quantity.value) || 1 }];
             const lines = guestLines();
-            const same = lines.find(line => line.productId === productId && line.install === install);
-            if (same) {
-                same.quantity = Math.min(same.quantity + quantity, 99);
-            } else {
-                lines.push({ productId, install, quantity });
+            for (const want of wanted) {
+                const quantity = Math.min(Math.max(want.quantity, 1), 99);
+                const same = lines.find(line => sameLine(line, { productId, ...want }));
+                if (same) {
+                    same.quantity = Math.min(same.quantity + quantity, 99);
+                } else {
+                    lines.push({ productId, optionId: want.optionId, install: want.install, quantity });
+                }
             }
             keep(lines);
             window.location.href = event.submitter?.name === "buy" ? add.dataset.member : add.dataset.guest;
         });
+    }
+
+    function sameLine(one, other) {
+        return one.productId === other.productId && (one.optionId ?? null) === (other.optionId ?? null)
+            && one.install === other.install;
+    }
+
+    // A guest line's name and price from the product (and its option, gone if the shop took it away).
+    function priced(line, product) {
+        if (!line.optionId) {
+            return product.options.groups.length ? null
+                : { name: product.name, unit: product.price + (line.install ? product.installFee : 0) };
+        }
+        const choice = product.options.choices.find(option => option.id === line.optionId);
+        if (choice) {
+            return { name: `${product.name} (${choice.label})`, unit: product.price + choice.price + (line.install ? product.installFee : 0) };
+        }
+        const extra = product.options.extras.find(option => option.id === line.optionId);
+        return extra ? { name: `${extra.label} (${product.name} 추가 상품)`, unit: extra.price, extra: true } : null;
     }
 
     // The visitor's cart page: the lines drawn from the shop's product API.
@@ -122,10 +150,14 @@
                 kept.push(line);
                 continue;
             }
+            const price = priced(line, product);
+            if (!price) {
+                continue;
+            }
             kept.push(line);
-            const amount = (product.price + (line.install ? product.installFee : 0)) * line.quantity;
+            const amount = price.unit * line.quantity;
             total += amount;
-            list.append(guestRow(line, product, amount));
+            list.append(guestRow(line, product, price, amount));
         }
         if (kept.length !== lines.length) {
             keep(kept);
@@ -147,7 +179,7 @@
         return node;
     }
 
-    function guestRow(line, product, amount) {
+    function guestRow(line, product, price, amount) {
         const row = element("li", "shop-line");
         const photo = product.photos.length ? element("img", "shop-photo small") : element("div", "shop-photo small");
         if (product.photos.length) {
@@ -155,7 +187,7 @@
             photo.alt = "";
         }
         const body = element("div", "shop-line-body");
-        const name = element("a", "", product.name);
+        const name = element("a", "", price.name);
         name.href = `${guestList.dataset.item}${product.id}`;
         const quantity = element("input");
         quantity.type = "number";
@@ -168,7 +200,7 @@
         });
         const qty = element("div", "shop-qty");
         qty.append(quantity);
-        body.append(name, element("div", "shop-muted", line.install ? "설치까지" : "물건만 받기"), qty);
+        body.append(name, element("div", "shop-muted", price.extra ? "추가 상품" : line.install ? "설치까지" : "물건만 받기"), qty);
         const end = element("div", "shop-line-end");
         const remove = element("button", "shop-link", "삭제");
         remove.type = "button";
@@ -179,8 +211,7 @@
     }
 
     function update(line, change) {
-        const lines = guestLines().flatMap(one => one.productId === line.productId && one.install === line.install
-            ? (change ? [{ ...one, ...change }] : []) : [one]);
+        const lines = guestLines().flatMap(one => sameLine(one, line) ? (change ? [{ ...one, ...change }] : []) : [one]);
         keep(lines);
         drawGuestCart(guestList);
     }

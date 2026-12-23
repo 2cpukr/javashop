@@ -1,6 +1,8 @@
 package com.javaboard.shop.controller;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.javaboard.shop.service.ShopCart;
@@ -37,7 +39,7 @@ public class ShopCartController {
         return ShopMember.signedIn(authentication) ? "redirect:/shop/cart" : "shop/guest-cart";
     }
 
-    /** What the visitor put in the browser's cart, as JSON lines ({@code productId}, {@code install}, {@code quantity}). */
+    /** What the visitor put in the browser's cart, as JSON lines ({@code productId}, {@code optionId}, {@code install}, {@code quantity}). */
     @PostMapping("/shop/cart/merge")
     public String merge(@RequestParam(defaultValue = "[]") String lines, Authentication authentication) {
         List<ShopCart.GuestLine> guest;
@@ -61,18 +63,29 @@ public class ShopCartController {
         return "shop/cart";
     }
 
-    /** "장바구니 담기" (to the cart) or "바로 구매" ({@code buy}: that line alone, in that quantity, to the order form). */
+    /**
+     * "장바구니 담기" (to the cart) or "바로 구매" ({@code buy}: those lines alone, in those quantities, to the order form).
+     * A product with options sends its picks ({@code pick}, "option id:quantity", {@link ShopCart#PRODUCT_ALONE} for the
+     * product without a choice; from the product page's script) or, without the script, one choice ({@code optionId})
+     * and one extra ({@code extraId}).
+     */
     @PostMapping("/shop/cart")
     public String add(@RequestParam Long productId, @RequestParam(defaultValue = "false") boolean install,
                       @RequestParam(defaultValue = "1") int quantity, @RequestParam(defaultValue = "false") boolean buy,
-                      Authentication authentication) {
-        var userId = ShopMember.id(authentication);
-        var line = cart.add(userId, productId, install, quantity);
+                      @RequestParam(required = false) List<String> pick, @RequestParam(required = false) Long optionId,
+                      @RequestParam(required = false) Long extraId, Authentication authentication) {
+        var picks = new ArrayList<String>(pick == null ? List.of() : pick);
+        if (picks.isEmpty() && (optionId != null || extraId != null)) {
+            picks.add((optionId == null ? ShopCart.PRODUCT_ALONE : optionId) + ":" + quantity);
+            if (extraId != null) {
+                picks.add(extraId + ":1");
+            }
+        }
+        var lines = cart.add(ShopMember.id(authentication), productId, install, quantity, picks, buy);
         if (!buy) {
             return "redirect:/shop/cart";
         }
-        cart.setQuantity(userId, line, quantity);
-        return "redirect:/shop/order?lines=" + line;
+        return "redirect:/shop/order?" + lines.stream().map(line -> "lines=" + line).collect(Collectors.joining("&"));
     }
 
     @PostMapping("/shop/cart/{id}/quantity")

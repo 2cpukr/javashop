@@ -9,6 +9,7 @@ import com.javaboard.shop.domain.ShopProduct;
 import com.javaboard.shop.dto.AdminProductRow;
 import com.javaboard.shop.dto.AdminProductView;
 import com.javaboard.shop.dto.ProductEditView;
+import com.javaboard.shop.dto.ProductOptions;
 import com.javaboard.shop.dto.ProductRequest;
 import com.javaboard.shop.repository.ShopCategoryRepository;
 import com.javaboard.shop.repository.ShopProductRepository;
@@ -37,9 +38,12 @@ public class ShopProductAdmin {
     private final RichDocuments documents;
     private final EditorFeatures features;
     private final AuditRecorder audit;
+    private final ShopProductOptions options;
 
     public ShopProductAdmin(ShopProductRepository products, ShopCategoryRepository categories, ShopImages images,
-                            RichDocuments documents, EditorFeatures features, AuditRecorder audit) {
+                            RichDocuments documents, EditorFeatures features, AuditRecorder audit,
+                            ShopProductOptions options) {
+        this.options = options;
         this.products = products;
         this.categories = categories;
         this.images = images;
@@ -60,7 +64,7 @@ public class ShopProductAdmin {
         var product = id == null ? null : find(id);
         return new ProductEditView(product == null ? null : AdminProductView.of(product),
                 product == null ? List.of() : images.photos(id), features.form(startDoc(product), ShopImages.ADMIN_URL,
-                images.maxBytes()));
+                images.maxBytes()), product == null ? ProductOptions.NONE : options.of(product, false));
     }
 
     public AdminProductView create(ProductRequest request) {
@@ -69,6 +73,7 @@ public class ShopProductAdmin {
                 request.shippingFeeOrZero(), request.stockOrZero());
         apply(product, request);
         product = products.save(product);
+        options.save(product, request.optionsOrNone(), request.stockOrZero());
         describe(product, request);
         audit.recordAdminAction(ShopAuditAction.SHOP_PRODUCT_CREATE, String.valueOf(product.getId()));
         return AdminProductView.of(product);
@@ -80,6 +85,7 @@ public class ShopProductAdmin {
         product.change(request.categoryId(), request.name().strip(), product.getDescription(), request.price(),
                 request.shippingFeeOrZero(), request.stockOrZero());
         apply(product, request);
+        options.save(product, request.optionsOrNone(), request.stockOrZero());
         describe(product, request);
         audit.recordAdminAction(ShopAuditAction.SHOP_PRODUCT_UPDATE, String.valueOf(id));
         return AdminProductView.of(product);

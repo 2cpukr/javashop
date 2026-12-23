@@ -28,9 +28,11 @@ public class ShopCatalog {
     private final ShopProductRepository products;
     private final ShopImages images;
     private final RichDocuments documents;
+    private final ShopProductOptions options;
 
     public ShopCatalog(ShopCategoryRepository categories, ShopProductRepository products, ShopImages images,
-                       RichDocuments documents) {
+                       RichDocuments documents, ShopProductOptions options) {
+        this.options = options;
         this.categories = categories;
         this.products = products;
         this.images = images;
@@ -51,7 +53,7 @@ public class ShopCatalog {
         return products.findByIdAndVisibleTrue(id).map(product -> ProductDetail.of(product,
                 product.getDescriptionDoc() == null ? null
                         : documents.render(product.getDescriptionDoc(), new RenderContext(images.shown(id))),
-                images.photoUrls(id)));
+                images.photoUrls(id), options.of(product, true)));
     }
 
     static String namePattern(String query) {

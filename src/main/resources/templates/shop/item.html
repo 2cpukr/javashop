@@ -22,8 +22,34 @@
                 <div><dt>재고</dt><dd th:text="${product.soldOut()} ? '품절' : ${product.stock()} + '개'">0개</dd></div>
             </dl>
             <form th:action="@{/shop/cart}" method="post" th:unless="${product.soldOut()}" id="shop-add"
-                  th:attr="data-guest=@{/shop/guest-cart},data-member=@{/shop/cart}">
+                  th:attr="data-guest=@{/shop/guest-cart},data-member=@{/shop/cart}" th:with="options=${product.options()}">
                 <input type="hidden" name="productId" th:value="${product.id()}">
+                <!--/* Options: without the script one choice and one extra go with the quantity below; site-ui/shop/options.js
+                       turns them into a select per option name and a list of picks, each with its own quantity. */-->
+                <div class="shop-choose" id="shop-choose" th:if="${options.hasChoices() or !options.extras().isEmpty()}"
+                     th:attr="data-price=${product.price()},data-names=${#strings.listJoin(options.groups().![name()], '|')},data-name=${product.name()}">
+                    <label class="shop-field" th:if="${options.hasChoices()}" id="choice-row">
+                        <span th:text="${#strings.listJoin(options.groups().![name()], ' / ')} + ' *'">옵션 *</span>
+                        <select name="optionId" required>
+                            <option value="">골라 주세요</option>
+                            <option th:each="choice : ${options.choices()}" th:value="${choice.id()}" th:disabled="${choice.soldOut()}"
+                                    th:attr="data-label=${choice.label()},data-price=${choice.price()},data-stock=${choice.stock()}"
+                                    th:text="${choice.label()} + (${choice.price() > 0} ? ' (+' + ${#numbers.formatInteger(choice.price(), 1, 'COMMA')} + '원)' : '')
+                                             + (${choice.soldOut()} ? ' · 품절' : (${choice.stock() <= 5} ? ' · 남은 ' + ${choice.stock()} + '개' : ''))">옵션</option>
+                        </select>
+                    </label>
+                    <label class="shop-field" th:unless="${options.extras().isEmpty()}" id="extra-row">
+                        <span>추가 상품</span>
+                        <select name="extraId">
+                            <option value="">고르지 않음</option>
+                            <option th:each="extra : ${options.extras()}" th:value="${extra.id()}" th:disabled="${extra.soldOut()}"
+                                    th:attr="data-label=${extra.label()},data-price=${extra.price()},data-stock=${extra.stock()}"
+                                    th:text="${extra.label()} + ' (+' + ${#numbers.formatInteger(extra.price(), 1, 'COMMA')} + '원)' + (${extra.soldOut()} ? ' · 품절' : '')">추가</option>
+                        </select>
+                    </label>
+                    <ul class="shop-picked" id="shop-picked" hidden></ul>
+                    <p class="shop-warn" id="shop-pick-error" role="alert" hidden></p>
+                </div>
                 <fieldset class="shop-options">
                     <legend class="shop-muted">받는 방법</legend>
                     <label class="shop-option"><input type="radio" name="install" value="false" checked>
@@ -31,7 +57,8 @@
                     <label class="shop-option" th:if="${product.installAvailable()}"><input type="radio" name="install" value="true">
                         <span>설치까지</span><span th:text="'+' + ${#numbers.formatInteger(product.installFee(), 1, 'COMMA')} + '원'">+0원</span></label>
                 </fieldset>
-                <label class="shop-qty">수량 <input type="number" name="quantity" value="1" min="1" max="99"></label>
+                <label class="shop-qty" id="shop-qty">수량 <input type="number" name="quantity" value="1" min="1" max="99"></label>
+                <div class="shop-pick-sum" id="shop-pick-sum" hidden><span>합계</span><b id="shop-pick-total">0원</b></div>
                 <div class="shop-btns">
                     <button type="submit" class="shop-btn">장바구니 담기</button>
                     <button type="submit" name="buy" value="true" class="shop-btn primary">바로 구매</button>
@@ -47,5 +74,6 @@
     </section>
 </main>
 <footer th:replace="~{shop/fragments :: footer}"></footer>
+<script defer th:src="@{/site-ui/shop/options.js}"></script>
 </body>
 </html>

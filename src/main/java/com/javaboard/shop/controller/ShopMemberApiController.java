@@ -67,7 +67,8 @@ public class ShopMemberApiController {
     @PostMapping("/cart")
     public CartResponse add(@RequestBody AddRequest request, Authentication authentication) {
         var userId = ShopMember.id(authentication);
-        cart.add(userId, request.productId(), Boolean.TRUE.equals(request.install()), request.quantity() == null ? 1 : request.quantity());
+        cart.add(userId, request.productId(), request.optionId(), Boolean.TRUE.equals(request.install()),
+                request.quantity() == null ? 1 : request.quantity());
         return cartOf(userId);
     }
 
@@ -164,7 +165,8 @@ public class ShopMemberApiController {
                 totals.freeShippingLeft(), totals.total());
     }
 
-    public record AddRequest(Long productId, Boolean install, Integer quantity) {
+    /** {@code optionId}: one of the product's choices (needed when it has choices) or extras. */
+    public record AddRequest(Long productId, Long optionId, Boolean install, Integer quantity) {
     }
 
     public record QuantityRequest(int quantity) {

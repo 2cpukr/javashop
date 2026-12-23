@@ -59,6 +59,10 @@ public class ShopProduct {
     @Column(nullable = false)
     private boolean visible = true;
 
+    /** The choices' names and values as the admin page edits them again ("메모리:16GB,32GB" a line), or null. */
+    @Column(name = "option_groups", length = 600)
+    private String optionGroups;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -113,6 +117,14 @@ public class ShopProduct {
     }
 
     public void setVisible(boolean visible) { this.visible = visible; }
+
+    /** The choices' names and values (null without choices) and the stock (with choices, theirs on sale summed). */
+    public void setOptions(String optionGroups, int stock) {
+        this.optionGroups = optionGroups;
+        this.stock = stock;
+    }
+
+    public String getOptionGroups() { return optionGroups; }
 
     public Long getId() { return id; }
     public Long getCategoryId() { return categoryId; }

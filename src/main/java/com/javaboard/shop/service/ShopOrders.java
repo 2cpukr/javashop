@@ -17,7 +17,6 @@ import com.javaboard.shop.repository.ShopAddressRepository;
 import com.javaboard.shop.repository.ShopConsentRepository;
 import com.javaboard.shop.repository.ShopOrderItemRepository;
 import com.javaboard.shop.repository.ShopOrderRepository;
-import com.javaboard.shop.repository.ShopProductRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,19 +39,19 @@ public class ShopOrders {
     private final ShopCart cart;
     private final ShopOrderRepository orders;
     private final ShopOrderItemRepository orderItems;
-    private final ShopProductRepository products;
+    private final ShopStock stock;
     private final ShopConsentRepository consents;
     private final ShopAddressRepository addresses;
     private final OrderMoney money;
     private final OrderSupport support;
 
     public ShopOrders(ShopCart cart, ShopOrderRepository orders, ShopOrderItemRepository orderItems,
-                      ShopProductRepository products, ShopConsentRepository consents, ShopAddressRepository addresses,
+                      ShopStock stock, ShopConsentRepository consents, ShopAddressRepository addresses,
                       OrderMoney money, OrderSupport support) {
         this.cart = cart;
         this.orders = orders;
         this.orderItems = orderItems;
-        this.products = products;
+        this.stock = stock;
         this.consents = consents;
         this.addresses = addresses;
         this.money = money;
@@ -89,7 +88,7 @@ public class ShopOrders {
         request.check(today(), installation, consentNeeded);
         var priced = money.pricing().price(userId, lines, request.postcode(), request.coupons());
         for (var line : lines) {
-            if (!line.available() || products.takeStock(line.productId(), line.quantity()) == 0) {
+            if (!line.available() || !stock.take(line)) {
                 throw new BusinessException(HttpStatus.CONFLICT, line.name() + ": 지금은 주문할 수 없거나 재고가 모자랍니다.");
             }
         }
@@ -109,8 +108,10 @@ public class ShopOrders {
         order = orders.save(order);
         money.coupons().useOn(userId, order.getId(), priced.applied());
         for (var line : lines) {
-            orderItems.save(new ShopOrderItem(order.getId(), line.productId(), line.name(), line.price(), line.install(),
-                    line.install() ? line.installFee() : 0, line.quantity()));
+            var item = new ShopOrderItem(order.getId(), line.productId(), line.name(), line.price(), line.install(),
+                    line.install() ? line.installFee() : 0, line.quantity());
+            item.ofOption(line.optionId(), line.extra());
+            orderItems.save(item);
         }
         cart.clear(userId, lines);
         if (consentNeeded) {
@@ -176,11 +177,7 @@ public class ShopOrders {
     void cancelAndReturnStock(ShopOrder order) {
         order.cancel();
         money.coupons().giveBack(order.getId());
-        for (var item : orderItems.findByOrderIdOrderById(order.getId())) {
-            if (item.getProductId() != null) {
-                products.returnStock(item.getProductId(), item.getQuantity());
-            }
-        }
+        orderItems.findByOrderIdOrderById(order.getId()).forEach(stock::giveBack);
     }
 
     /** Text the form may leave empty. */

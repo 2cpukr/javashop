@@ -77,8 +77,8 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
     void aMemberOrdersTheChosenLinesAndTheRestStaysInTheCart() throws Exception {
         var user = member("shop-ease-chooser");
         var userId = members().id(user);
-        var server = cart.add(userId, dear.getId(), true, 1);
-        var ram = cart.add(userId, cheap.getId(), false, 2);
+        var server = cart.add(userId, dear.getId(), null, true, 1);
+        var ram = cart.add(userId, cheap.getId(), null, false, 2);
 
         assertThat(page("/shop/cart", user, MEMBER_PASSWORD).body()).contains("모두 주문", "고른 상품 주문 (2)", "모두 고르기");
         var form = page("/shop/order?lines=" + ram, user, MEMBER_PASSWORD);
@@ -107,7 +107,7 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
     void buyNowOrdersOnlyThatProduct() throws Exception {
         var user = member("shop-ease-buyer");
         var userId = members().id(user);
-        cart.add(userId, cheap.getId(), false, 1);
+        cart.add(userId, cheap.getId(), null, false, 1);
         var buy = post(user, "/shop/cart", Map.of("productId", dear.getId().toString(), "quantity", "2", "buy", "true"));
         var location = buy.headers().firstValue(HttpHeaders.LOCATION).orElseThrow();
         assertThat(location).contains("/shop/order?lines=");
@@ -127,7 +127,7 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
         var user = member("shop-ease-guest");
         var userId = members().id(user);
         assertThat(page("/shop/guest-cart", user, MEMBER_PASSWORD).statusCode()).isEqualTo(302);
-        cart.add(userId, cheap.getId(), false, 1);
+        cart.add(userId, cheap.getId(), null, false, 1);
         var hidden = products.save(new ShopProduct(category.getId(), "숨긴 편한 상품", "설명", 1_000, 0, 10));
         hidden.setVisible(false);
         products.save(hidden);
@@ -146,7 +146,7 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
     @Test
     void aWaitingDepositShowsOnEveryShopPage() throws Exception {
         var user = member("shop-ease-deposit");
-        cart.add(members().id(user), cheap.getId(), false, 1);
+        cart.add(members().id(user), cheap.getId(), null, false, 1);
         assertThat(page("/shop", user, MEMBER_PASSWORD).body()).doesNotContain("입금을 기다리는 주문");
         post(user, "/shop/orders", orderFields(false));
         assertThat(page("/shop", user, MEMBER_PASSWORD).body())
@@ -159,7 +159,7 @@ class ShopShoppingEaseWebTest extends ShopWebTest {
     void aCashReceiptIsAskedWithTheOrderAndMarkedIssuedAfterTheDeposit() throws Exception {
         var user = member("shop-ease-receipt");
         var userId = members().id(user);
-        cart.add(userId, cheap.getId(), false, 1);
+        cart.add(userId, cheap.getId(), null, false, 1);
         var fields = new LinkedHashMap<>(orderFields(false));
         fields.put("cashReceipt", "BUSINESS");
         fields.put("cashReceiptNumber", "010-1234-5678");
