@@ -30,7 +30,8 @@ import java.util.stream.Collectors;
 
 /**
  * A member's 반품·교환 of received products (within the shop's days from delivery, not installed ones) and 취소
- * request of a paid order not sent yet. The shop handles them in ShopReturnAdmin.
+ * request of a paid order not sent yet. A return gives back what was paid for the products (coupons taken off,
+ * {@link ShopPaidPrices}), and an order's refunds never more than its total. The shop handles them in ShopReturnAdmin.
  */
 @Service
 @Transactional
@@ -42,15 +43,18 @@ public class ShopReturns {
     private final ShopReturnRecords records;
     private final ShopReturnPolicy policy;
     private final OrderSupport support;
+    private final ShopPaidPrices paidPrices;
 
     public ShopReturns(ShopOrderRepository orders, ShopOrderItemRepository orderItems, ShopShipmentRepository shipments,
-                       ShopReturnRecords records, ShopReturnPolicy policy, OrderSupport support) {
+                       ShopReturnRecords records, ShopReturnPolicy policy, OrderSupport support,
+                       ShopPaidPrices paidPrices) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.shipments = shipments;
         this.records = records;
         this.policy = policy;
         this.support = support;
+        this.paidPrices = paidPrices;
     }
 
     @Transactional(readOnly = true)
@@ -59,9 +63,10 @@ public class ShopReturns {
         var rules = policy.current();
         var requests = records.ofOrder(orderId);
         var lines = returnable(order, rules.days(), requests);
+        var paid = lines.isEmpty() ? Map.<Long, Long>of() : paidPrices.of(orderId);
         var until = lines.stream().map(Returnable::until).max(Comparator.naturalOrder()).orElse(null);
         return new ReturnOptions(lines.stream().map(line -> new ReturnOptions.Line(line.item().getId(),
-                line.item().label(), amount(line.item()))).toList(), until, rules.days(), rules.shipping(),
+                line.item().label(), paid.get(line.item().getId()))).toList(), until, rules.days(), rules.shipping(),
                 cancelable(order, requests), order.getTotal(), records.views(orderId), order.card());
     }
 
@@ -91,7 +96,9 @@ public class ShopReturns {
                         + policy.current().days() + "일 안의 상품만).");
             }
             items = chosen.stream().map(open::get).sorted(Comparator.comparing(ShopOrderItem::getId)).toList();
-            goods = Math.min(items.stream().mapToLong(ShopReturns::amount).sum(), order.getTotal());
+            var paid = paidPrices.of(orderId);
+            goods = Math.min(items.stream().mapToLong(item -> paid.get(item.getId())).sum(),
+                    order.getTotal() - ShopReturnRecords.refunded(requests));
             shipping = reason.memberPays() ? policy.current().shipping() * 2 : 0;
         }
         var account = kind.refunds() && !order.card() ? new ShopRefundAccount(null, request.bank(), request.accountNumber(), request.holder())
@@ -130,10 +137,6 @@ public class ShopReturns {
     private static LocalDate deadline(ShopShipment parcel, int days, ZoneId zone) {
         return parcel == null || parcel.getDeliveredAt() == null ? null
                 : LocalDate.ofInstant(parcel.getDeliveredAt(), zone).plusDays(days);
-    }
-
-    private static long amount(ShopOrderItem item) {
-        return item.getUnitPrice() * item.getQuantity();
     }
 
     private static String clip(String text) {

@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,7 +17,8 @@ import java.time.LocalDate;
  * order gives it back. A coupon issued to every member gets its row when a member first uses it.
  */
 @Entity
-@Table(name = "shop_member_coupons")
+@Table(name = "shop_member_coupons", uniqueConstraints = @UniqueConstraint(name = "uk_shop_member_coupons",
+        columnNames = {"coupon_id", "user_id"}))
 public class ShopMemberCoupon {
 
     @Id

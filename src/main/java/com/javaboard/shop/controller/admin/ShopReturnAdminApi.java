@@ -2,6 +2,7 @@ package com.javaboard.shop.controller.admin;
 
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.dto.ReturnDecision;
+import com.javaboard.shop.service.ShopPrivateViewLimit;
 import com.javaboard.shop.service.ShopReturnAdmin;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,9 +22,11 @@ import java.util.Map;
 public class ShopReturnAdminApi {
 
     private final ShopReturnAdmin returns;
+    private final ShopPrivateViewLimit limit;
 
-    public ShopReturnAdminApi(ShopReturnAdmin returns) {
+    public ShopReturnAdminApi(ShopReturnAdmin returns, ShopPrivateViewLimit limit) {
         this.returns = returns;
+        this.limit = limit;
     }
 
     @PostMapping("/accept")
@@ -59,6 +62,6 @@ public class ShopReturnAdminApi {
     /** The refund account (POST so that a look is never cached or prefetched). */
     @PostMapping("/account")
     public Map<String, String> account(@PathVariable Long id) {
-        return Map.of("account", returns.account(id));
+        return Map.of("account", limit.refundAccount(id, () -> returns.account(id)));
     }
 }

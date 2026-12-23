@@ -19,6 +19,11 @@
             <div class="shop-big" th:text="${#numbers.formatInteger(product.price(), 1, 'COMMA')} + '원'">0원</div>
             <dl class="shop-rows">
                 <div><dt>배송비</dt><dd th:text="${product.shippingFee() == 0} ? '무료' : ${#numbers.formatInteger(product.shippingFee(), 1, 'COMMA')} + '원'">무료</dd></div>
+                <div><dt>후기</dt><dd>
+                    <span th:if="${reviewSummary.count() == 0}">아직 없어요</span>
+                    <a th:unless="${reviewSummary.count() == 0}" class="shop-stars-link" th:href="@{/shop/items/{id}(id=${product.id()},tab='reviews')} + '#tabs'"><span
+                            class="shop-stars" th:text="${reviewSummary.stars()}">★★★★☆</span> <span
+                            th:text="${reviewSummary.averageText()} + ' (' + ${reviewSummary.count()} + ')'">4.5 (12)</span></a></dd></div>
                 <div><dt>재고</dt><dd th:text="${product.soldOut()} ? '품절' : ${product.stock()} + '개'">0개</dd></div>
             </dl>
             <form th:action="@{/shop/cart}" method="post" th:unless="${product.soldOut()}" id="shop-add"
@@ -67,10 +72,63 @@
             <p th:if="${product.soldOut()}" class="shop-muted">품절된 상품입니다.</p>
         </div>
     </article>
-    <section class="shop-desc">
-        <h2>상품 설명</h2>
+    <nav class="shop-item-tabs" id="tabs" aria-label="상품 정보">
+        <a th:href="@{/shop/items/{id}(id=${product.id()})} + '#tabs'" th:aria-current="${tab == 'desc'} ? 'page' : null">상품 설명</a>
+        <a th:href="@{/shop/items/{id}(id=${product.id()},tab='reviews')} + '#tabs'" th:aria-current="${tab == 'reviews'} ? 'page' : null"
+           th:text="'후기 ' + ${reviewSummary.count()}">후기 0</a>
+        <a th:href="@{/shop/items/{id}(id=${product.id()},tab='questions')} + '#tabs'" th:aria-current="${tab == 'questions'} ? 'page' : null"
+           th:text="'문의 ' + ${questionCount}">문의 0</a>
+    </nav>
+    <section class="shop-desc" th:if="${tab == 'desc'}">
+        <h2 class="shop-hidden-label">상품 설명</h2>
         <div th:if="${product.descriptionHtml() != null}" class="rich-content" th:utext="${product.descriptionHtml()}"></div>
         <p th:if="${product.descriptionHtml() == null}" class="shop-text" th:text="${product.description()}">설명</p>
+    </section>
+    <!--/* Reviews: the average, then each review (nickname partly hidden, the option bought) with the shop's reply. */-->
+    <section class="shop-feedback" id="reviews" th:if="${tab == 'reviews'}">
+        <h2 class="shop-hidden-label">후기</h2>
+        <div class="shop-review-sum" th:if="${reviewSummary.count() > 0}">
+            <b th:text="${reviewSummary.averageText()}">4.5</b>
+            <div><span class="shop-stars" th:text="${reviewSummary.stars()}" th:aria-label="|별 5개 중 ${reviewSummary.averageText()}개|">★★★★☆</span>
+                <p class="shop-muted" th:text="|산 분 ${reviewSummary.count()}명이 남겼어요|">산 분 12명이 남겼어요</p></div>
+        </div>
+        <p th:if="${reviews.isEmpty()}" class="shop-muted">아직 후기가 없어요.</p>
+        <ul class="shop-feedback-list">
+            <li th:each="review : ${reviews}">
+                <div class="shop-feedback-head"><span class="shop-stars" th:text="${review.stars()}" th:aria-label="|별 ${review.rating()}개|">★★★★★</span>
+                    <span th:text="${review.name()} + ' · ' + ${@displayTime.formatDate(review.createdAt())} + (${review.option() != null} ? ' · ' + ${review.option()} : '')">김*매 · 2026-12-20</span></div>
+                <p class="shop-text" th:text="${review.content()}">후기</p>
+                <p class="shop-reply" th:if="${review.reply() != null}"><b>쇼핑몰 답변</b> · <span th:text="${review.reply()}">답변</span></p>
+            </li>
+        </ul>
+        <nav th:replace="~{shop/fragments :: morePages(${reviews}, @{/shop/items/{id}(id=${product.id()},tab='reviews')})}"></nav>
+        <p class="shop-muted">후기는 이 상품을 받은 회원만 주문마다 한 번 쓸 수 있어요. 내 주문에서 써 주세요.</p>
+    </section>
+    <!--/* Questions: a secret one shows only to its asker; members ask below. */-->
+    <section class="shop-feedback" id="questions" th:if="${tab == 'questions'}">
+        <h2 class="shop-hidden-label">문의</h2>
+        <a th:if="${signedIn}" class="shop-btn" href="#ask">상품 문의하기</a>
+        <p th:if="${questions.isEmpty()}" class="shop-muted">아직 문의가 없어요.</p>
+        <ul class="shop-feedback-list">
+            <li th:each="question : ${questions}">
+                <div class="shop-feedback-head">
+                    <span class="shop-answer-state" th:classappend="${question.answered()} ? 'done'" th:text="${question.answered()} ? '답변 완료' : '답변 대기'">답변 대기</span>
+                    <span th:text="(${question.secret()} ? '🔒 비밀 문의 · ' : '') + ${question.name()} + ' · ' + ${@displayTime.formatDate(question.createdAt())}">김*매 · 2026-12-22</span></div>
+                <p class="shop-text" th:text="${question.readable()} ? ${question.content()} : '쓴 분과 쇼핑몰만 볼 수 있어요.'">문의</p>
+                <p class="shop-reply" th:if="${question.answer() != null}"><b>쇼핑몰 답변</b> · <span th:text="${question.answer()}">답변</span></p>
+            </li>
+        </ul>
+        <nav th:replace="~{shop/fragments :: morePages(${questions}, @{/shop/items/{id}(id=${product.id()},tab='questions')})}"></nav>
+        <form th:if="${signedIn}" class="shop-box" id="ask" th:action="@{/shop/items/{id}/questions(id=${product.id()})}" method="post">
+            <h3>상품 문의하기</h3>
+            <p th:if="${questionError != null}" class="shop-error" role="alert" th:text="${questionError}">오류</p>
+            <label class="shop-field stack"><span>내용 *</span>
+                <textarea name="content" rows="3" maxlength="1000" required placeholder="배송·주문 관련은 내 주문에서 문의해 주세요" th:text="${questionText}"></textarea></label>
+            <label class="shop-check"><input type="checkbox" name="secret" value="true" th:checked="${questionSecret == null or questionSecret}"> 비밀 문의 (나와 쇼핑몰만 봄)</label>
+            <button type="submit" class="shop-btn primary">문의 남기기</button>
+            <p class="shop-muted">답변이 달리면 이 화면과 <a th:href="@{/shop/my-questions}">내 문의</a>에서 볼 수 있어요.</p>
+        </form>
+        <p th:unless="${signedIn}" class="shop-muted"><a th:href="@{/login}">로그인</a>하면 문의를 남길 수 있어요.</p>
     </section>
 </main>
 <footer th:replace="~{shop/fragments :: footer}"></footer>
