@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopShippingRegion;
 import com.javaboard.shop.dto.ExtraShipping;
@@ -25,9 +24,9 @@ public class ShopShippingRegions {
     private static final Pattern POSTCODE = Pattern.compile("[0-9]{5}");
 
     private final ShopShippingRegionRepository regions;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
-    public ShopShippingRegions(ShopShippingRegionRepository regions, AuditRecorder audit) {
+    public ShopShippingRegions(ShopShippingRegionRepository regions, ShopAudit audit) {
         this.regions = regions;
         this.audit = audit;
     }

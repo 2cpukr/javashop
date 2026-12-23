@@ -1,9 +1,7 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.security.CurrentAdmin;
-import com.javaboard.service.emergency.EmergencyAlerts;
 import com.javaboard.service.emergency.SecurityAlert;
-import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.shop.domain.ShopProduct;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -18,8 +16,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Prices an administrator changes: the old and new ones go in the audit log, and a price falling to half or less of
- * what it was in the last {@link #WITHIN} is told at once (admin alert, and Telegram for those who receive 보안 경고).
+ * Prices an administrator changes: the old and new ones go in the shop's log, and a price falling to half or less of
+ * what it was in the last {@link #WITHIN} is told at once ({@link ShopAlerts}, 보안 경고).
  * With a stolen administrator account a product could otherwise be bought for next to nothing and put back unnoticed.
  */
 @Component
@@ -41,17 +39,15 @@ public class ShopPriceWatch {
     private final ShopProductOptions options;
     private final CurrentAdmin currentAdmin;
     private final ApplicationEventPublisher events;
-    private final AdminAlerts alerts;
-    private final EmergencyAlerts emergency;
+    private final ShopAlerts alerts;
     private final Map<String, High> highs = new ConcurrentHashMap<>();
 
     public ShopPriceWatch(ShopProductOptions options, CurrentAdmin currentAdmin, ApplicationEventPublisher events,
-                          AdminAlerts alerts, EmergencyAlerts emergency) {
+                          ShopAlerts alerts) {
         this.options = options;
         this.currentAdmin = currentAdmin;
         this.events = events;
         this.alerts = alerts;
-        this.emergency = emergency;
     }
 
     /** What the product sells for now: the least it can be bought for, and each choice and extra by its name. */
@@ -64,7 +60,7 @@ public class ShopPriceWatch {
         return prices;
     }
 
-    /** The changed prices for the audit log ("price=1000000>900000"), null when none changed; tells a large drop. */
+    /** The changed prices for the shop's log ("price=1000000>900000"), null when none changed; tells a large drop. */
     public String changed(ShopProduct product, Map<String, Long> before) {
         var changes = new ArrayList<String>();
         var drops = new ArrayList<String>();
@@ -95,14 +91,11 @@ public class ShopPriceWatch {
 
     @TransactionalEventListener
     public void onDropped(Dropped dropped) {
-        // Every drop is news: each has a key of its own instead of being counted on an open alert.
-        var key = dropped.productId() + ":" + Instant.now();
         var title = "쇼핑몰 가격이 크게 내려감 (" + clip(dropped.name()) + ")";
         var message = "관리자 " + dropped.username() + " 계정이 '" + clip(dropped.name()) + "'의 가격을 " + dropped.what()
                 + " 내렸습니다. 맞는 가격이 아니면 되돌리고, 그 사이 들어온 주문을 확인하세요. 본인이 한 일이 아니면 '관리자 관리'에서 "
                 + "그 관리자의 활성을 끄세요.";
-        alerts.raise(KIND, key, title, message);
-        emergency.send(SecurityAlert.ID, KIND + ":" + key, title, message);
+        alerts.raise(KIND, SecurityAlert.ID, title, message);
     }
 
     private static String summary(List<String> drops) {

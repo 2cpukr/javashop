@@ -59,7 +59,7 @@ class ShopAdminWebTest extends WebIntegrationTest {
     }
 
     private int auditCount(String action) {
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = ?", Integer.class, action);
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = ?", Integer.class, action);
     }
 
     @Test
@@ -239,7 +239,7 @@ class ShopAdminWebTest extends WebIntegrationTest {
         assertThat(saved.statusCode()).isEqualTo(204);
         assertThat(settings.get(ShopSettings.NAME, "")).isEqualTo("관리 쇼핑몰");
         assertThat(settings.getInt(ShopSettings.DEPOSIT_DAYS, 0)).isEqualTo(5);
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'SHOP_SETTINGS_UPDATE'"
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_SETTINGS_UPDATE'"
                 + " AND detail LIKE '%관리은행%'", Integer.class)).isZero();
         var page = page("/shop-admin/shop-settings", admin);
         assertThat(page.body()).contains("관리은행 111-222", "입금 기한(일)");

@@ -106,8 +106,8 @@ public class ShopReturns {
         var saved = records.save(new ShopReturn(orderId, kind, reason, request.detail(), goods, shipping), items, account);
         support.events().byMember(orderId, OrderEventKind.RETURN_REQUESTED, OrderEventKind.join(kind.name(),
                 clip(items.stream().map(ShopOrderItem::label).collect(Collectors.joining(", ")))));
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_RETURN_REQUEST, member,
-                "order=" + orderId + ",kind=" + kind.name());
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_RETURN_REQUEST, member, orderId,
+                "kind=" + kind.name());
         return saved;
     }
 

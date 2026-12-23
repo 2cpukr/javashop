@@ -5,8 +5,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The shop's own door to javaboard's admin area: {@code /shop-admin} (or {@code /<secret>/shop-admin}) shows only the
- * shop's menus ({@code shop-}), and those open only there. Accounts, the second sign-in step, permissions and audit
- * logs are javaboard's.
+ * shop's menus ({@code shop-}), and those open only there. Accounts, the second sign-in step and permissions
+ * are javaboard's; its log is the shop's own ({@code ShopModuleLogs}).
  */
 @Component
 public class ShopAdminEntrance implements AdminEntrance {

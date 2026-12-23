@@ -1,72 +1,93 @@
 package com.javaboard.shop.admin;
 
-import com.javaboard.domain.audit.AuditActionType;
-import com.javaboard.domain.audit.AuditLogKind;
+import java.util.Arrays;
+import java.util.Optional;
 
-/** The shop's audit actions, in javaboard's audit logs ({@link ShopAuditActions}). Details never hold personal data. */
-public enum ShopAuditAction implements AuditActionType {
-    SHOP_ORDER_PLACE(AuditLogKind.MEMBER, "POST", "/shop/orders", "SHOP_ORDER"),
-    SHOP_ORDER_CANCEL(AuditLogKind.MEMBER, "POST", "/shop/orders/{id}/cancel", "SHOP_ORDER"),
-    SHOP_ORDER_EXPIRE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
-    SHOP_ORDER_VIEW(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/info", "SHOP_ORDER"),
-    SHOP_ORDER_STATUS(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/orders/{id}/status", "SHOP_ORDER"),
-    SHOP_ORDER_ADMIN_CANCEL(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
-    SHOP_PRODUCT_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/products", "SHOP_PRODUCT"),
-    SHOP_PRODUCT_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/products/{id}", "SHOP_PRODUCT"),
-    SHOP_CATEGORY_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/categories", "SHOP_CATEGORY"),
-    SHOP_CATEGORY_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/categories/{id}", "SHOP_CATEGORY"),
-    SHOP_CATEGORY_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/categories/{id}/place", "SHOP_CATEGORY"),
-    SHOP_CATEGORY_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/categories/{id}", "SHOP_CATEGORY"),
-    SHOP_SETTINGS_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/settings", "SHOP_SETTINGS"),
-    SHOP_COUPON_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/coupons", "SHOP_COUPON"),
-    SHOP_COUPON_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/coupons/{id}", "SHOP_COUPON"),
-    SHOP_COUPON_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/coupons/{id}", "SHOP_COUPON"),
-    SHOP_SHIPPING_REGION_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/shipping-regions", "SHOP_SHIPPING_REGION"),
-    SHOP_SHIPPING_REGION_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/shipping-regions/{id}", "SHOP_SHIPPING_REGION"),
-    SHOP_SHIPPING_REGION_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/shipping-regions/{id}", "SHOP_SHIPPING_REGION"),
-    SHOP_COUPON_TAKE(AuditLogKind.MEMBER, "POST", "/shop/coupons/{id}/take", "SHOP_COUPON"),
-    SHOP_SHIPMENT_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/shipments", "SHOP_ORDER"),
-    SHOP_SHIPMENT_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/orders/{id}/shipments/{shipmentId}", "SHOP_ORDER"),
-    SHOP_SHIPMENT_DELIVERED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/shipments/{shipmentId}/delivered", "SHOP_ORDER"),
-    SHOP_INSTALL_VISIT(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/orders/{id}/visit", "SHOP_ORDER"),
-    SHOP_INSTALL_DONE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/installed", "SHOP_ORDER"),
-    SHOP_CARRIER_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/carriers", "SHOP_CARRIER"),
-    SHOP_CARRIER_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
-    SHOP_CARRIER_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/carriers/{id}/place", "SHOP_CARRIER"),
-    SHOP_CARRIER_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
-    SHOP_CASH_RECEIPT_ISSUED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cash-receipt", "SHOP_ORDER"),
-    SHOP_RETURN_REQUEST(AuditLogKind.MEMBER, "POST", "/shop/orders/{id}/returns", "SHOP_ORDER"),
-    SHOP_RETURN_ACCEPT(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/accept", "SHOP_RETURN"),
-    SHOP_RETURN_REJECT(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/reject", "SHOP_RETURN"),
-    SHOP_RETURN_ARRIVED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/arrived", "SHOP_RETURN"),
-    SHOP_RETURN_REFUND(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/refund", "SHOP_RETURN"),
-    SHOP_RETURN_EXCHANGED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/exchanged", "SHOP_RETURN"),
-    SHOP_REFUND_ACCOUNT_VIEW(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/account", "SHOP_RETURN"),
-    SHOP_ORDER_CARD_PAY(AuditLogKind.MEMBER, "GET", "/shop/pay/toss/success", "SHOP_ORDER"),
-    SHOP_ORDER_CARD_CANCEL(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
-    SHOP_ORDER_MASK(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/mask", "SHOP_ORDER"),
-    SHOP_REVIEW_WRITE(AuditLogKind.MEMBER, "POST", "/shop/orders/{id}/reviews", "SHOP_REVIEW"),
-    SHOP_REVIEW_DELETE(AuditLogKind.MEMBER, "POST", "/shop/reviews/{id}/delete", "SHOP_REVIEW"),
-    SHOP_QUESTION_ASK(AuditLogKind.MEMBER, "POST", "/shop/items/{id}/questions", "SHOP_QUESTION"),
-    SHOP_REVIEW_REPLY(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/reviews/{id}/reply", "SHOP_REVIEW"),
-    SHOP_REVIEW_HIDE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/reviews/{id}/hidden", "SHOP_REVIEW"),
-    SHOP_QUESTION_ANSWER(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/questions/{id}/answer", "SHOP_QUESTION"),
-    SHOP_QUESTION_HIDE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/questions/{id}/hidden", "SHOP_QUESTION");
+/**
+ * What the shop's own log ({@code shop_audit_logs}, never javaboard's audit logs) records: how long it is kept, who
+ * does it (of what is handed over, when nobody else is known), how the log screen calls it and the kind of record it is
+ * about. The name is stored (60 characters at most). Details never hold personal data.
+ */
+public enum ShopAuditAction {
+    SHOP_ORDER_PLACE(ShopLogKind.COMMERCE, ShopActor.MEMBER, "주문하기", "주문"),
+    SHOP_ORDER_CANCEL(ShopLogKind.COMMERCE, ShopActor.MEMBER, "주문 취소(회원)", "주문"),
+    SHOP_ORDER_EXPIRE(ShopLogKind.COMMERCE, ShopActor.SYSTEM, "입금 기한 지나 취소", "주문"),
+    SHOP_ORDER_VIEW(ShopLogKind.SECURITY, ShopActor.ADMIN, "받는 분 정보 보기", "주문"),
+    SHOP_ORDER_STATUS(ShopLogKind.COMMERCE, ShopActor.ADMIN, "주문 상태 바꾸기", "주문"),
+    SHOP_ORDER_ADMIN_CANCEL(ShopLogKind.COMMERCE, ShopActor.ADMIN, "주문 취소(관리자)", "주문"),
+    SHOP_PRODUCT_CREATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "상품 추가", "상품"),
+    SHOP_PRODUCT_UPDATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "상품 고치기", "상품"),
+    SHOP_CATEGORY_CREATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "분류 추가", "분류"),
+    SHOP_CATEGORY_UPDATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "분류 고치기", "분류"),
+    SHOP_CATEGORY_PLACE(ShopLogKind.GENERAL, ShopActor.ADMIN, "분류 순서 바꾸기", "분류"),
+    SHOP_CATEGORY_DELETE(ShopLogKind.GENERAL, ShopActor.ADMIN, "분류 지우기", "분류"),
+    SHOP_SETTINGS_UPDATE(ShopLogKind.SECURITY, ShopActor.ADMIN, "쇼핑몰 설정 바꾸기", "설정"),
+    SHOP_COUPON_CREATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "쿠폰 만들기", "쿠폰"),
+    SHOP_COUPON_UPDATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "쿠폰 고치기", "쿠폰"),
+    SHOP_COUPON_DELETE(ShopLogKind.GENERAL, ShopActor.ADMIN, "쿠폰 지우기", "쿠폰"),
+    SHOP_SHIPPING_REGION_CREATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "추가 배송비 지역 추가", "배송비 지역"),
+    SHOP_SHIPPING_REGION_UPDATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "추가 배송비 지역 고치기", "배송비 지역"),
+    SHOP_SHIPPING_REGION_DELETE(ShopLogKind.GENERAL, ShopActor.ADMIN, "추가 배송비 지역 지우기", "배송비 지역"),
+    SHOP_COUPON_TAKE(ShopLogKind.GENERAL, ShopActor.MEMBER, "쿠폰 받기", "쿠폰"),
+    SHOP_SHIPMENT_CREATE(ShopLogKind.COMMERCE, ShopActor.ADMIN, "발송 추가", "주문"),
+    SHOP_SHIPMENT_UPDATE(ShopLogKind.COMMERCE, ShopActor.ADMIN, "송장 고치기", "주문"),
+    SHOP_SHIPMENT_DELIVERED(ShopLogKind.COMMERCE, ShopActor.ADMIN, "배송 완료", "주문"),
+    SHOP_INSTALL_VISIT(ShopLogKind.COMMERCE, ShopActor.ADMIN, "설치 일정 정하기", "주문"),
+    SHOP_INSTALL_DONE(ShopLogKind.COMMERCE, ShopActor.ADMIN, "설치 끝", "주문"),
+    SHOP_CARRIER_CREATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "택배사 추가", "택배사"),
+    SHOP_CARRIER_UPDATE(ShopLogKind.GENERAL, ShopActor.ADMIN, "택배사 고치기", "택배사"),
+    SHOP_CARRIER_PLACE(ShopLogKind.GENERAL, ShopActor.ADMIN, "택배사 순서 바꾸기", "택배사"),
+    SHOP_CARRIER_DELETE(ShopLogKind.GENERAL, ShopActor.ADMIN, "택배사 지우기", "택배사"),
+    SHOP_CASH_RECEIPT_ISSUED(ShopLogKind.COMMERCE, ShopActor.ADMIN, "현금영수증 발행 표시", "주문"),
+    SHOP_RETURN_REQUEST(ShopLogKind.COMMERCE, ShopActor.MEMBER, "반품·교환·취소 신청", "주문"),
+    SHOP_RETURN_ACCEPT(ShopLogKind.COMMERCE, ShopActor.ADMIN, "반품·교환 받기", "반품·교환"),
+    SHOP_RETURN_REJECT(ShopLogKind.COMMERCE, ShopActor.ADMIN, "반품·교환 거절", "반품·교환"),
+    SHOP_RETURN_ARRIVED(ShopLogKind.COMMERCE, ShopActor.ADMIN, "반품 도착 확인", "반품·교환"),
+    SHOP_RETURN_REFUND(ShopLogKind.COMMERCE, ShopActor.ADMIN, "환불 완료", "반품·교환"),
+    SHOP_RETURN_EXCHANGED(ShopLogKind.COMMERCE, ShopActor.ADMIN, "교환 끝", "반품·교환"),
+    SHOP_REFUND_ACCOUNT_VIEW(ShopLogKind.SECURITY, ShopActor.ADMIN, "환불 계좌 보기", "반품·교환"),
+    SHOP_ORDER_CARD_PAY(ShopLogKind.COMMERCE, ShopActor.MEMBER, "카드 결제", "주문"),
+    SHOP_ORDER_CARD_CANCEL(ShopLogKind.COMMERCE, ShopActor.ADMIN, "카드 결제 취소", "주문"),
+    SHOP_ORDER_MASK(ShopLogKind.COMMERCE, ShopActor.SYSTEM, "받는 분 정보 가리기", "주문"),
+    SHOP_REVIEW_WRITE(ShopLogKind.GENERAL, ShopActor.MEMBER, "후기 쓰기", "후기"),
+    SHOP_REVIEW_DELETE(ShopLogKind.GENERAL, ShopActor.MEMBER, "후기 지우기", "후기"),
+    SHOP_QUESTION_ASK(ShopLogKind.COMMERCE, ShopActor.MEMBER, "상품 문의", "문의"),
+    SHOP_REVIEW_REPLY(ShopLogKind.GENERAL, ShopActor.ADMIN, "후기 답변", "후기"),
+    SHOP_REVIEW_HIDE(ShopLogKind.GENERAL, ShopActor.ADMIN, "후기 숨기기·보이기", "후기"),
+    SHOP_QUESTION_ANSWER(ShopLogKind.COMMERCE, ShopActor.ADMIN, "문의 답변", "문의"),
+    SHOP_QUESTION_HIDE(ShopLogKind.COMMERCE, ShopActor.ADMIN, "문의 숨기기·보이기", "문의"),
+    SHOP_LOG_VIEW(ShopLogKind.SECURITY, ShopActor.ADMIN, "로그의 회원 정보 보기", "로그"),
+    /** Told to the administrators at once ({@code ShopAlerts}). */
+    SHOP_ALERT(ShopLogKind.SECURITY, ShopActor.SYSTEM, "알림", ""),
+    // What javaboard hands over about the shop's addresses and jobs ({@code ShopModuleLogs}).
+    SHOP_SIGN_IN(ShopLogKind.SECURITY, ShopActor.ADMIN, "쇼핑몰 관리 로그인", ""),
+    SHOP_SIGN_IN_FAILED(ShopLogKind.SECURITY, ShopActor.VISITOR, "쇼핑몰 관리 로그인 실패", ""),
+    SHOP_REFUSED(ShopLogKind.SECURITY, ShopActor.VISITOR, "권한 없는 접근 거절", ""),
+    SHOP_RATE_LIMIT(ShopLogKind.SECURITY, ShopActor.VISITOR, "요청 한도 넘음", ""),
+    SHOP_NOT_FOUND(ShopLogKind.SECURITY, ShopActor.VISITOR, "없는 주소 (404)", ""),
+    SHOP_SERVER_ERROR(ShopLogKind.GENERAL, ShopActor.VISITOR, "서버 오류", ""),
+    SHOP_SLOW_QUERY(ShopLogKind.GENERAL, ShopActor.SYSTEM, "느린 쿼리", ""),
+    SHOP_JOB_FAILED(ShopLogKind.GENERAL, ShopActor.SYSTEM, "예약 작업 실패", "");
 
-    private final AuditLogKind kind;
-    private final String httpMethod;
-    private final String path;
-    private final String targetType;
+    private final ShopLogKind kind;
+    private final ShopActor actor;
+    private final String label;
+    private final String target;
 
-    ShopAuditAction(AuditLogKind kind, String httpMethod, String path, String targetType) {
+    ShopAuditAction(ShopLogKind kind, ShopActor actor, String label, String target) {
         this.kind = kind;
-        this.httpMethod = httpMethod;
-        this.path = path;
-        this.targetType = targetType;
+        this.actor = actor;
+        this.label = label;
+        this.target = target;
     }
 
-    @Override public AuditLogKind kind() { return kind; }
-    @Override public String httpMethod() { return httpMethod; }
-    @Override public String path() { return path; }
-    @Override public String targetType() { return targetType; }
+    public ShopLogKind kind() { return kind; }
+    public ShopActor actor() { return actor; }
+    public String label() { return label; }
+    public String target() { return target; }
+
+    /** The action of a stored name or a request parameter; empty for one not known (any more). */
+    public static Optional<ShopAuditAction> find(String name) {
+        return Arrays.stream(values()).filter(action -> action.name().equals(name)).findFirst();
+    }
 }

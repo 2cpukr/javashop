@@ -78,8 +78,8 @@ public class ShopQuestions {
                     "답변을 기다리는 문의가 " + OPEN_LIMIT + "개 있어요. 답변이 달린 뒤 더 남겨 주세요.");
         }
         var question = questions.save(new ShopQuestion(productId, userId, content, request.secret()));
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_QUESTION_ASK, member,
-                "question=" + question.getId() + ",product=" + productId);
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_QUESTION_ASK, member, question.getId(),
+                "product=" + productId);
         return question;
     }
 

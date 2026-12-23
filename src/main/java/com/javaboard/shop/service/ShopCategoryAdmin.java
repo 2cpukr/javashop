@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopCategory;
 import com.javaboard.shop.dto.AdminCategoryRow;
@@ -25,9 +24,9 @@ public class ShopCategoryAdmin {
 
     private final ShopCategoryRepository categories;
     private final ShopProductRepository products;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
-    public ShopCategoryAdmin(ShopCategoryRepository categories, ShopProductRepository products, AuditRecorder audit) {
+    public ShopCategoryAdmin(ShopCategoryRepository categories, ShopProductRepository products, ShopAudit audit) {
         this.categories = categories;
         this.products = products;
         this.audit = audit;

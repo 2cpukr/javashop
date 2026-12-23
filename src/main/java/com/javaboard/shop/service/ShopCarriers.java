@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopCarrier;
 import com.javaboard.shop.dto.CarrierRequest;
@@ -21,9 +20,9 @@ import java.util.List;
 public class ShopCarriers {
 
     private final ShopCarrierRepository carriers;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
-    public ShopCarriers(ShopCarrierRepository carriers, AuditRecorder audit) {
+    public ShopCarriers(ShopCarrierRepository carriers, ShopAudit audit) {
         this.carriers = carriers;
         this.audit = audit;
     }

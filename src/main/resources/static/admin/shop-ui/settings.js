@@ -62,6 +62,20 @@ window.adminApi.saveForm(keepForm, {
     done: "받는 분 정보 보관 기간을 저장했습니다."
 });
 
+const logForm = document.querySelector("#log-form");
+window.adminApi.saveForm(logForm, {
+    errors: document.querySelector("#log-errors"),
+    labels: { general: "일반 로그", security: "보안 로그", commerce: "상거래 로그" },
+    send: () => request("log-keep", {
+        method: "PUT",
+        json: {
+            general: number(logForm.elements.general), security: number(logForm.elements.security),
+            commerce: number(logForm.elements.commerce)
+        }
+    }),
+    done: "쇼핑몰 로그 보관 기간을 저장했습니다."
+});
+
 const paymentForm = document.querySelector("#payment-form");
 window.adminApi.saveForm(paymentForm, {
     errors: document.querySelector("#payment-errors"),

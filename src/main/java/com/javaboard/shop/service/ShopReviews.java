@@ -122,8 +122,8 @@ public class ShopReviews {
                 .orElseGet(() -> new ShopReview(item.getProductId(), item.getId(), userId, optionLabel(item)));
         review.write(rating, content);
         review = reviews.save(review);
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_REVIEW_WRITE, member,
-                "review=" + review.getId() + ",product=" + item.getProductId());
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_REVIEW_WRITE, member, review.getId(),
+                "product=" + item.getProductId());
         return review;
     }
 
@@ -132,7 +132,7 @@ public class ShopReviews {
         var review = reviews.findById(reviewId).filter(found -> found.getUserId().equals(userId))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "후기를 찾을 수 없습니다."));
         reviews.delete(review);
-        support.audit().recordMemberAction(ShopAuditAction.SHOP_REVIEW_DELETE, member, "review=" + reviewId);
+        support.audit().recordMemberAction(ShopAuditAction.SHOP_REVIEW_DELETE, member, reviewId);
     }
 
     /**

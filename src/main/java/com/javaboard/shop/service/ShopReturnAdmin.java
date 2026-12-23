@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The shop's handling of 반품·교환·취소 requests: 받기 (with an optional pickup invoice), 거절 (the reason is shown to
  * the member), 도착 확인, 환불 완료 (the amount sent by hand, or canceled at Toss for a card order; a return's products can go back to stock, a cancel
- * cancels the order as ShopOrderAdmin does) and 교환 끝. Each step is in the order's history and the audit log; the
+ * cancels the order as ShopOrderAdmin does) and 교환 끝. Each step is in the order's history and the shop's log; the
  * refund account is shown only through {@link #account}, which is audited too.
  */
 @Service

@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.security.CurrentAdmin;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.dto.ShopSettingsRequest;
 import org.springframework.context.ApplicationEventPublisher;
@@ -15,11 +14,11 @@ public class ShopSettingsAdmin {
 
     private final ShopSettings settings;
     private final ShopSignupCoupon signupCoupon;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
     private final CurrentAdmin currentAdmin;
     private final ApplicationEventPublisher events;
 
-    public ShopSettingsAdmin(ShopSettings settings, ShopSignupCoupon signupCoupon, AuditRecorder audit,
+    public ShopSettingsAdmin(ShopSettings settings, ShopSignupCoupon signupCoupon, ShopAudit audit,
                              CurrentAdmin currentAdmin, ApplicationEventPublisher events) {
         this.settings = settings;
         this.signupCoupon = signupCoupon;

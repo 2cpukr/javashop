@@ -40,14 +40,14 @@ class ShopPriceWatchSecurityTest extends ShopWebTest {
         var server = products.save(new ShopProduct(category, "가격 서버", "설명", 1_000_000, 0, 5)).getId();
         save(server, 700_000, null);
         save(server, 700_000, null);
-        assertThat(details(server)).anyMatch(detail -> detail.contains("price=1000000>700000"))
-                .filteredOn(detail -> detail.contains("price=")).hasSize(1);
+        assertThat(details(server)).anyMatch(detail -> detail != null && detail.contains("price=1000000>700000"))
+                .filteredOn(detail -> detail != null && detail.contains("price=")).hasSize(1);
         assertThat(alerts("가격 서버")).isEmpty();
 
         // The next step is not half of the last price, but of the day's.
         save(server, 500_000, null);
         assertThat(alerts("가격 서버")).singleElement().asString().contains(ADMIN, "1,000,000원에서 500,000원으로");
-        verify(emergency).send(eq(SecurityAlert.ID), anyString(), contains("가격 서버"), contains("500,000원"));
+        verify(emergency).sendWithoutDatabase(eq(SecurityAlert.ID), contains("가격 서버"), contains("500,000원"));
         save(server, 1_000_000, null);
         assertThat(alerts("가격 서버")).hasSize(1);
 
@@ -55,7 +55,7 @@ class ShopPriceWatchSecurityTest extends ShopWebTest {
         var choices = products.save(new ShopProduct(category, "가격 옵션", "설명", 10_000, 0, 5)).getId();
         save(choices, 10_000, 0, 990_000);
         save(choices, 10_000, 0, 1_000);
-        assertThat(details(choices)).anyMatch(detail -> detail.contains("option 큰 것=1000000>11000"));
+        assertThat(details(choices)).anyMatch(detail -> detail != null && detail.contains("option 큰 것=1000000>11000"));
         assertThat(alerts("가격 옵션")).singleElement().asString().contains("큰 것 1,000,000원에서 11,000원으로");
     }
 
@@ -70,12 +70,12 @@ class ShopPriceWatchSecurityTest extends ShopWebTest {
     }
 
     private List<String> details(Long id) {
-        return jdbcTemplate.queryForList("SELECT detail FROM admin_audit_logs WHERE action = 'SHOP_PRODUCT_UPDATE' "
+        return jdbcTemplate.queryForList("SELECT detail FROM shop_audit_logs WHERE action = 'SHOP_PRODUCT_UPDATE' "
                 + "AND target_id = ? ORDER BY id", String.class, id.toString());
     }
 
     private List<String> alerts(String product) {
-        return jdbcTemplate.queryForList("SELECT message FROM admin_alerts WHERE kind = ? AND title LIKE ?", String.class,
+        return jdbcTemplate.queryForList("SELECT detail FROM shop_audit_logs WHERE target_id = ? AND detail LIKE ?", String.class,
                 ShopPriceWatch.KIND, "%" + product + "%");
     }
 }

@@ -40,7 +40,7 @@ class ShopBankAccountAlertSecurityTest extends ShopWebTest {
         save("처음은행 000-111");
         save("다른은행 000-222");
         assertThat(alerts()).isEqualTo(2);
-        verify(emergency, times(2)).send(eq(SecurityAlert.ID), anyString(), contains("shop-bank-admin"), anyString());
+        verify(emergency, times(2)).sendWithoutDatabase(eq(SecurityAlert.ID), contains("shop-bank-admin"), anyString());
         verify(emergency, never()).send(anyString(), anyString(), anyString(), contains("000-222"));
 
         // The same account again, or another setting, is no news.
@@ -55,7 +55,7 @@ class ShopBankAccountAlertSecurityTest extends ShopWebTest {
     }
 
     private Integer alerts() {
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_alerts WHERE kind = ?", Integer.class,
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE target_id = ?", Integer.class,
                 ShopBankAccountAlert.KIND);
     }
 }

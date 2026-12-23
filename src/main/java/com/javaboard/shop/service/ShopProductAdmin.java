@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.editor.EditorFeatures;
 import com.javaboard.service.editor.RichDocuments;
 import com.javaboard.shop.admin.ShopAuditAction;
@@ -37,12 +36,12 @@ public class ShopProductAdmin {
     private final ShopImages images;
     private final RichDocuments documents;
     private final EditorFeatures features;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
     private final ShopProductOptions options;
     private final ShopPriceWatch prices;
 
     public ShopProductAdmin(ShopProductRepository products, ShopCategoryRepository categories, ShopImages images,
-                            RichDocuments documents, EditorFeatures features, AuditRecorder audit,
+                            RichDocuments documents, EditorFeatures features, ShopAudit audit,
                             ShopProductOptions options, ShopPriceWatch prices) {
         this.options = options;
         this.prices = prices;

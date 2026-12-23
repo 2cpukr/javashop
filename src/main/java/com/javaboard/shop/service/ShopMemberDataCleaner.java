@@ -2,6 +2,7 @@ package com.javaboard.shop.service;
 
 import com.javaboard.service.member.MemberDataCleaner;
 import com.javaboard.shop.domain.ShopAddress;
+import com.javaboard.shop.domain.ShopAuditLog;
 import com.javaboard.shop.domain.ShopCartItem;
 import com.javaboard.shop.domain.ShopConsent;
 import com.javaboard.shop.domain.ShopCoupon;
@@ -33,7 +34,8 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
     @Override
     public List<Class<?>> entities() {
         return List.of(ShopCartItem.class, ShopAddress.class, ShopConsent.class, ShopMemberCoupon.class,
-                ShopCoupon.class, ShopOrder.class, ShopOrderEvent.class, ShopReview.class, ShopQuestion.class);
+                ShopCoupon.class, ShopOrder.class, ShopOrderEvent.class, ShopReview.class, ShopQuestion.class,
+                ShopAuditLog.class);
     }
 
     @Override
@@ -47,6 +49,9 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
                 "delete from ShopQuestion q where q.userId = :id",
                 "delete from ShopRefundAccount a where a.returnId in (select r.id from ShopReturn r"
                         + " where r.orderId in (select o.id from ShopOrder o where o.userId = :id))",
+                // The log stays, under the former member's alias (set before the cleaners run) and no longer where from.
+                "update ShopAuditLog l set l.username = (select u.username from User u where u.id = :id),"
+                        + " l.ipAddress = null, l.userAgent = null where l.userId = :id",
                 "update ShopOrder o set o.userId = null where o.userId = :id",
                 "update ShopOrderEvent e set e.actorId = null where e.actorId = :id");
         // A coupon issued to them alone: deleted, and no longer pointing at the account (a coupon without a member

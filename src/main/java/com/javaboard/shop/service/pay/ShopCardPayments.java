@@ -103,7 +103,7 @@ public class ShopCardPayments {
         support.events().byMember(order.getId(), OrderEventKind.CARD_PAID,
                 approved.cardCompany() == null ? "" : approved.cardCompany());
         support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_CARD_PAY,
-                support.members().requireActive(userId), "order=" + order.getId());
+                support.members().requireActive(userId), order.getId());
         return order.getId();
     }
 

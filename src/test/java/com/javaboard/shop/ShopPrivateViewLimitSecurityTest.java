@@ -63,7 +63,7 @@ class ShopPrivateViewLimitSecurityTest extends ShopWebTest {
         assertThat(open(admin, last).statusCode()).isEqualTo(200);
         assertThat(open(admin, order()).statusCode()).isEqualTo(429);
         assertThat(alerts(admin)).isEqualTo(1);
-        verify(emergency, times(1)).send(eq(SecurityAlert.ID), anyString(), contains(admin), anyString());
+        verify(emergency, times(1)).sendWithoutDatabase(eq(SecurityAlert.ID), contains(admin), anyString());
         // Another administrator is not held.
         members().admin("shop-limit-other", PASSWORD, AdminRole.SUPER_ADMIN);
         assertThat(open("shop-limit-other", made.getLast()).statusCode()).isEqualTo(200);
@@ -115,13 +115,14 @@ class ShopPrivateViewLimitSecurityTest extends ShopWebTest {
     private void seen(String admin, String action, int count, Duration ago) {
         var at = LocalDateTime.ofInstant(Instant.now().minus(ago), storageTimeZone.zone());
         for (int n = 1; n <= count; n++) {
-            jdbcTemplate.update("INSERT INTO admin_audit_logs (user_id, action, http_method, path, target_type, "
-                    + "target_id, created_at) VALUES (?, ?, 'POST', '/api/admin/shop', 'SHOP_ORDER', ?, ?)", members().id(admin), action, "-" + n, at);
+            jdbcTemplate.update("INSERT INTO shop_audit_logs (kind, actor, user_id, action, target_id, created_at) "
+                    + "VALUES ('SECURITY', 'ADMIN', ?, ?, ?, ?)", members().id(admin), action, "-" + n, at);
+
         }
     }
 
     private Integer alerts(String admin) {
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_alerts WHERE kind = ? AND title LIKE ?", Integer.class,
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE target_id = ? AND detail LIKE ?", Integer.class,
                 ShopPrivateViewLimit.KIND, "%" + admin + "%");
     }
 }

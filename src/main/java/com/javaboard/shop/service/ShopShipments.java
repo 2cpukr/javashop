@@ -1,7 +1,6 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.OrderEventKind;
 import com.javaboard.shop.domain.OrderStatus;
@@ -36,10 +35,10 @@ public class ShopShipments {
     private final ShopShipmentRepository shipments;
     private final ShopCarriers carriers;
     private final ShopOrderEvents events;
-    private final AuditRecorder audit;
+    private final ShopAudit audit;
 
     public ShopShipments(ShopOrderRepository orders, ShopOrderItemRepository orderItems, ShopShipmentRepository shipments,
-                         ShopCarriers carriers, ShopOrderEvents events, AuditRecorder audit) {
+                         ShopCarriers carriers, ShopOrderEvents events, ShopAudit audit) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.shipments = shipments;
