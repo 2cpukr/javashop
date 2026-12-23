@@ -91,7 +91,7 @@ public class ShopMemberApiController {
     public OrderForm orderForm(Authentication authentication) {
         var userId = ShopMember.id(authentication);
         return new OrderForm(orders.savedAddress(userId).orElse(null), orders.consentNeeded(userId),
-                orders.today().plusDays(1));
+                orders.today().plusDays(1), orders.cardReady());
     }
 
     @PostMapping("/orders")
@@ -177,7 +177,9 @@ public class ShopMemberApiController {
                                long freeShippingLeft, long total) {
     }
 
-    public record OrderForm(Recipient savedAddress, boolean consentNeeded, LocalDate earliestInstallDate) {
+    /** {@code cardReady}: card payment is on (otherwise only 무통장 입금). */
+    public record OrderForm(Recipient savedAddress, boolean consentNeeded, LocalDate earliestInstallDate,
+                            boolean cardReady) {
     }
 
     public record BankAccount(String account) {

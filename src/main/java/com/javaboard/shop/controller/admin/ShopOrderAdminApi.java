@@ -4,6 +4,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.domain.OrderStatus;
 import com.javaboard.shop.dto.AdminOrderView;
 import com.javaboard.shop.service.ShopOrderAdmin;
+import com.javaboard.shop.service.ShopPrivateViewLimit;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
@@ -17,8 +18,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The orders screen's API. Opening an order (with its recipient) needs MANAGE, as javaboard's member info, and is
- * audited; so are the next step and cancelling.
+ * The orders screen's API. Opening an order (with its recipient) needs MANAGE, as javaboard's member info, is
+ * limited per administrator and audited; so are the next step and cancelling.
  */
 @AdminMenu(ShopAdminMenus.ORDERS)
 @RestController
@@ -29,15 +30,17 @@ public class ShopOrderAdminApi {
     }
 
     private final ShopOrderAdmin orders;
+    private final ShopPrivateViewLimit limit;
 
-    public ShopOrderAdminApi(ShopOrderAdmin orders) {
+    public ShopOrderAdminApi(ShopOrderAdmin orders, ShopPrivateViewLimit limit) {
         this.orders = orders;
+        this.limit = limit;
     }
 
     /** POST, not GET: it shows personal data, so it needs the menu's MANAGE permission and a CSRF token. */
     @PostMapping("/{id}/info")
     public AdminOrderView info(@PathVariable Long id) {
-        return orders.view(id);
+        return limit.order(id, () -> orders.view(id));
     }
 
     @PutMapping("/{id}/status")
