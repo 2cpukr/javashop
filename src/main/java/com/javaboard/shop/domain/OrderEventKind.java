@@ -23,7 +23,12 @@ public enum OrderEventKind {
     REFUNDED,
     EXCHANGED,
     CANCELED,
-    EXPIRED;
+    EXPIRED,
+    CARD_PAID,
+    CARD_CANCELED;
+
+    /** EXPIRED's detail for a card order (its payment time passed, not a deposit's). */
+    public static final String CARD = "CARD";
 
     public static final String SEPARATOR = "\t";
 
@@ -31,7 +36,7 @@ public enum OrderEventKind {
     public String adminText(String detail) {
         var parts = parts(detail);
         return switch (this) {
-            case PLACED -> "주문 (입금 대기)";
+            case PLACED -> CARD.equals(parts[0]) ? "주문 (결제 대기)" : "주문 (입금 대기)";
             case STATUS -> status(parts[0]).label();
             case SHIPMENT -> "발송: " + parts[0] + itemsOf(parts);
             case SHIPMENT_CHANGE -> "발송 고침: " + parts[0] + itemsOf(parts);
@@ -46,7 +51,9 @@ public enum OrderEventKind {
             case REFUNDED -> "환불 " + won(parts[0]);
             case EXCHANGED -> "교환 끝";
             case CANCELED -> "취소";
-            case EXPIRED -> "입금 기한이 지나 취소";
+            case EXPIRED -> CARD.equals(parts[0]) ? "결제 시간이 지나 취소" : "입금 기한이 지나 취소";
+            case CARD_PAID -> "카드 결제" + (parts[0].isEmpty() ? "" : " (" + parts[0] + ")");
+            case CARD_CANCELED -> "카드 결제 취소 " + won(parts[0]);
         };
     }
 
@@ -77,7 +84,9 @@ public enum OrderEventKind {
             case REFUNDED -> won(parts[0]) + "을 환불했어요";
             case EXCHANGED -> "교환 상품을 보냈어요";
             case CANCELED -> "주문이 취소됐어요";
-            case EXPIRED -> "입금 기한이 지나 취소됐어요";
+            case EXPIRED -> CARD.equals(parts[0]) ? "결제하지 않아 주문이 취소됐어요" : "입금 기한이 지나 취소됐어요";
+            case CARD_PAID -> "결제했어요";
+            case CARD_CANCELED -> "카드 결제 " + won(parts[0]) + "을 취소했어요";
         };
     }
 

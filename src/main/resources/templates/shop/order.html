@@ -66,8 +66,16 @@
             </section>
             <section class="shop-box">
                 <h2>결제 방법</h2>
-                <div class="shop-option on"><span>무통장 입금</span><span class="shop-muted">주문 후 안내하는 계좌로 입금하면 확인 뒤 준비를 시작합니다</span></div>
-                <div class="shop-option off"><span>카드 결제</span><span class="shop-muted">준비 중</span></div>
+                <fieldset class="shop-options shop-pay-methods" th:if="${cardReady}">
+                    <legend class="shop-hidden-label">결제 방법</legend>
+                    <label class="shop-option"><input type="radio" name="payment" value="CARD" th:checked="${form.paymentMethod().name() == 'CARD'}">
+                        <span>카드·간편결제</span><span class="shop-muted">토스페이먼츠 결제 창에서 카드, 토스페이, 카카오페이 등을 골라요</span></label>
+                    <label class="shop-option"><input type="radio" name="payment" value="BANK" th:checked="${form.paymentMethod().name() != 'CARD'}">
+                        <span>무통장 입금</span><span class="shop-muted">주문 후 안내하는 계좌로 입금하면 확인 뒤 준비를 시작해요</span></label>
+                </fieldset>
+                <div class="shop-option on" th:unless="${cardReady}"><span>무통장 입금</span><span class="shop-muted">주문 후 안내하는 계좌로 입금하면 확인 뒤 준비를 시작합니다</span></div>
+                <p class="shop-muted" id="card-note" th:if="${cardReady}" th:hidden="${form.paymentMethod().name() != 'CARD'}">카드 결제는 영수증이 카드사에서 나오므로 현금영수증을 고르지 않아요.</p>
+                <div id="bank-fields" th:hidden="${cardReady and form.paymentMethod().name() == 'CARD'}">
                 <label class="shop-field"><span>입금자 이름 *</span><input name="depositorName" th:value="${form.depositorName()}" maxlength="30" required></label>
                 <fieldset class="shop-receipt">
                     <legend>현금영수증</legend>
@@ -80,6 +88,7 @@
                         <input name="cashReceiptNumber" th:value="${form.cashReceiptNumber()}" maxlength="13" inputmode="numeric"></label>
                     <p class="shop-muted">입금이 확인되면 쇼핑몰이 국세청(홈택스)에서 발행해요. 번호는 발행에만 쓰고 주문 기록과 함께 5년 보관해요.</p>
                 </fieldset>
+                </div>
             </section>
             <section class="shop-box" th:if="${consentNeeded}">
                 <h2>동의 (첫 주문 때 한 번)</h2>
@@ -89,7 +98,8 @@
         </div>
         <div>
             <aside th:replace="~{shop/fragments :: totals(${totals})}"></aside>
-            <button type="submit" class="shop-btn primary wide">주문하기</button>
+            <button type="submit" class="shop-btn primary wide" id="order-submit"
+                    th:text="${cardReady and form.paymentMethod().name() == 'CARD'} ? '결제하기' : '주문하기'">주문하기</button>
             <p class="shop-muted">* 표시는 필수 입력 항목입니다</p>
         </div>
     </form>

@@ -6,9 +6,15 @@
 <main class="shop-in shop-main shop-narrow" th:with="order=${view.order()}">
     <div class="shop-heading">
         <h1 th:text="${placed} ? '주문이 접수되었습니다' : '주문 ' + ${order.id}">주문</h1>
-        <p class="shop-muted" th:text="${@displayTime.formatDate(order.createdAt)} + ' · 주문 번호 ' + ${order.id} + ' · ' + ${order.status.label()}">상태</p>
+        <p class="shop-muted" th:text="${@displayTime.formatDate(order.createdAt)} + ' · 주문 번호 ' + ${order.id} + ' · ' + ${order.statusLabel()}">상태</p>
     </div>
-    <section class="shop-box shop-notice" th:if="${order.cancelable()}">
+    <section class="shop-box shop-notice" th:if="${order.cancelable() and order.card()}">
+        <h2>결제 대기</h2>
+        <p>결제할 금액: <b th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</b></p>
+        <p th:text="${@displayTime.formatMinutes(order.depositDueAt)} + '까지 결제하지 않으면 주문이 저절로 취소돼요.'">기한</p>
+        <a class="shop-btn primary wide" th:href="@{/shop/orders/{id}/pay(id=${order.id})}">결제하기</a>
+    </section>
+    <section class="shop-box shop-notice" th:if="${order.cancelable() and !order.card()}">
         <h2>입금 안내</h2>
         <p>입금할 금액: <b th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</b></p>
         <p th:if="${!#strings.isEmpty(bankAccount)}" th:text="'계좌: ' + ${bankAccount}">계좌</p>
@@ -62,6 +68,11 @@
         <div class="shop-sum-row" th:if="${order.extraShipping > 0}"><span th:text="'추가 배송비' + (${order.extraShippingRegion} == null ? '' : ' (' + ${order.extraShippingRegion} + ')')">추가 배송비</span><span th:text="${#numbers.formatInteger(order.extraShipping, 1, 'COMMA')} + '원'">0원</span></div>
         <div class="shop-sum-row minus" th:if="${order.discountTotal > 0}"><span>쿠폰 할인</span><span th:text="'-' + ${#numbers.formatInteger(order.discountTotal, 1, 'COMMA')} + '원'">-0원</span></div>
         <div class="shop-sum-row total"><span>결제 금액</span><span th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</span></div>
+        <p th:if="${payment != null}" class="shop-muted">
+            <span th:text="'결제: ' + ${payment.summary()} + ' · ' + ${@displayTime.format(payment.approvedAt())}
+                           + (${payment.canceledAmount() > 0} ? ' · 취소 ' + ${#numbers.formatInteger(payment.canceledAmount(), 1, 'COMMA')} + '원' : '')">결제</span>
+            <a th:if="${payment.receiptUrl() != null}" th:href="${payment.receiptUrl()}" target="_blank" rel="noopener noreferrer">영수증 ↗</a>
+        </p>
         <p th:if="${order.cashReceipt != null}" class="shop-muted"
            th:text="'현금영수증: ' + ${order.cashReceipt.label()} + ' · ' + (${order.cashReceiptIssuedAt != null} ? '발행함' : '입금 확인 뒤 발행')">현금영수증</p>
     </section>
@@ -72,7 +83,9 @@
            th:text="|받은 날부터 ${returns.days()}일 안에 신청할 수 있어요 (${#temporals.format(returns.until(), 'M월 d일')}까지). |
                     + (${returns.shipping() > 0} ? |단순 변심은 왕복 배송비 ${#numbers.formatInteger(returns.shipping() * 2, 1, 'COMMA')}원을 빼고 돌려드려요. | : '')
                     + '상품 불량·오배송은 쇼핑몰이 부담해요.'">기간 안내</p>
-        <p th:if="${returns.cancelable()}" class="shop-muted">입금이 확인됐고 아직 보내지 않은 주문이에요. 취소를 요청하면 쇼핑몰이 확인한 뒤 계좌로 환불해요.</p>
+        <p th:if="${returns.cancelable()}" class="shop-muted"
+           th:text="${returns.card()} ? '결제가 끝났고 아직 보내지 않은 주문이에요. 취소를 요청하면 쇼핑몰이 확인한 뒤 카드 결제를 취소해요.'
+                    : '입금이 확인됐고 아직 보내지 않은 주문이에요. 취소를 요청하면 쇼핑몰이 확인한 뒤 계좌로 환불해요.'">안내</p>
         <ul class="shop-returns" th:unless="${returns.requests().isEmpty()}">
             <li th:each="request : ${returns.requests()}">
                 <div><b th:text="${request.kindLabel()}">반품</b>

@@ -26,7 +26,11 @@
                 <span th:text="${reason.label()}">단순 변심</span></label>
             <label class="shop-field"><span>자세한 내용</span><textarea name="detail" maxlength="500" rows="3" th:text="${form.detail()}"></textarea></label>
         </section>
-        <section class="shop-box" th:if="${kind.refunds()}">
+        <section class="shop-box" th:if="${kind.refunds() and options.card()}">
+            <h2>환불</h2>
+            <p class="shop-muted">카드로 결제한 주문은 카드 결제를 취소해 돌려드려요. 계좌는 받지 않아요.</p>
+        </section>
+        <section class="shop-box" th:if="${kind.refunds() and !options.card()}">
             <h2>환불 받을 계좌</h2>
             <label class="shop-field"><span>은행 *</span><input name="bank" maxlength="30" required th:value="${form.bank()}"></label>
             <label class="shop-field"><span>계좌 번호 *</span><input name="accountNumber" maxlength="40" inputmode="numeric" required th:value="${form.accountNumber()}"></label>

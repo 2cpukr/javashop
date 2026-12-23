@@ -37,6 +37,30 @@ function field(label, value) {
     infoFields.append(row);
 }
 
+// A card order's payment: how, the approval and Toss's receipt (opens Toss's page); "결제 대기" before it is paid.
+function showPayment(payment) {
+    if (!payment) {
+        field("결제", "카드·간편결제 (결제 대기)");
+        return;
+    }
+    const parts = [`${payment.method ?? "카드"}${payment.company ? ` (${payment.company})` : ""}`];
+    if (payment.approvalNumber) {
+        parts.push(`승인 ${payment.approvalNumber}`);
+    }
+    parts.push("토스페이먼츠");
+    if (payment.canceledAmount > 0) {
+        parts.push(`취소 ${won(payment.canceledAmount)}`);
+    }
+    field("결제", parts.join(" · "));
+    if (payment.receiptUrl) {
+        const link = element("a", "text-indigo-600 underline", "영수증 ↗");
+        link.href = payment.receiptUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        infoFields.lastElementChild.lastElementChild.append(" ", link);
+    }
+}
+
 function badge(text, tone) {
     return element("span", `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tone}`, text);
 }
@@ -217,7 +241,11 @@ async function load() {
         const order = await request(`${encodeURIComponent(current)}/info`, { method: "POST" });
         infoDialog.order = order;
         document.querySelector("#info-status").textContent = order.statusLabel;
-        field("입금자명", order.depositorName);
+        if (order.card) {
+            showPayment(order.payment);
+        } else {
+            field("입금자명", order.depositorName);
+        }
         field("받는 분", order.recipientName);
         field("연락처", order.phone);
         field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
@@ -375,9 +403,13 @@ window.adminDialogs.confirmEach({
 });
 
 const refund = document.querySelector("#cancel-refund");
+const cardRefund = document.querySelector("#cancel-card");
 for (const button of document.querySelectorAll(".order-cancel")) {
     button.addEventListener("click", () => {
-        refund.hidden = button.dataset.paid !== "true";
+        const paid = button.dataset.paid === "true";
+        const card = button.dataset.card === "true";
+        refund.hidden = !paid || card;
+        cardRefund.hidden = !paid || !card;
     });
 }
 

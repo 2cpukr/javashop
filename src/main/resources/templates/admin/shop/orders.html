@@ -93,7 +93,7 @@
                         <th scope="col" class="px-4 py-3">번호</th>
                         <th scope="col" class="px-4 py-3">주문일</th>
                         <th scope="col" class="px-4 py-3">상품</th>
-                        <th scope="col" class="px-4 py-3">입금자명</th>
+                        <th scope="col" class="px-4 py-3">입금자명·결제</th>
                         <th scope="col" class="px-4 py-3 text-right">합계</th>
                         <th scope="col" class="px-4 py-3">상태</th>
                         <th scope="col" class="px-4 py-3">배송</th>
@@ -105,12 +105,12 @@
                         <td class="px-4 py-3 tabular-nums text-slate-500" th:text="${order.id}">1</td>
                         <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-500" th:text="${@displayTime.formatMinutes(order.createdAt)}">2026-12-22 10:00</td>
                         <td class="px-4 py-3 text-slate-900" th:text="${view.title()}">상품</td>
-                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-900" th:text="${order.depositorName}">홍길동</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-900" th:text="${order.card()} ? '카드 결제' : ${order.depositorName}">홍길동</td>
                         <td class="px-4 py-3 whitespace-nowrap text-right tabular-nums font-semibold text-slate-900" th:text="${#numbers.formatInteger(order.total, 1, 'COMMA')} + '원'">0원</td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span class="order-status inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
                                   th:classappend="${order.status.name() == 'AWAITING_DEPOSIT'} ? 'bg-amber-50 text-amber-700 ring-amber-200' : (${order.status.name() == 'CANCELED'} ? 'bg-slate-100 text-slate-600 ring-slate-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200')"
-                                  th:text="${order.status.label()}">입금 대기</span>
+                                  th:text="${order.statusLabel()}">입금 대기</span>
                             <span th:if="${order.status.name() == 'AWAITING_DEPOSIT' and order.depositDueAt != null}" class="block text-xs text-slate-500"
                                   th:text="${@displayTime.formatMinutes(order.depositDueAt)} + '까지'">기한</span>
                         </td>
@@ -129,7 +129,7 @@
                                     th:text="${order.nextStatus().label()}">입금 확인</button>
                             <button th:if="${order.cancelableByShop()}" data-manage type="button"
                                     class="order-cancel inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                                    th:attr="data-id=${order.id},data-name=${'주문 ' + order.id},data-paid=${order.status.name() != 'AWAITING_DEPOSIT'}">취소</button>
+                                    th:attr="data-id=${order.id},data-name=${'주문 ' + order.id},data-paid=${order.status.name() != 'AWAITING_DEPOSIT'},data-card=${order.card()}">취소</button>
                         </td>
                     </tr>
                     <tr th:if="${orders.isEmpty()}">
@@ -306,6 +306,7 @@
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">주문 취소</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong>을(를) 취소하고 재고를 되돌릴까요?</p>
             <p id="cancel-refund" class="mt-2 text-sm text-rose-700" hidden>입금이 확인된 주문입니다. 환불은 직접 보내 주세요.</p>
+            <p id="cancel-card" class="mt-2 text-sm text-rose-700" hidden>카드로 결제한 주문입니다. 토스페이먼츠에 결제 취소를 보내 전액 돌려줘요.</p>
             <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
             <div class="mt-6 flex justify-end gap-2">
                 <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>

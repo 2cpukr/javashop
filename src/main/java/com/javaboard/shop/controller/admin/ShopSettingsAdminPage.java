@@ -6,6 +6,7 @@ import com.javaboard.shop.service.ShopSettingsAdmin;
 import com.javaboard.shop.service.ShopCarriers;
 import com.javaboard.shop.service.ShopFooter;
 import com.javaboard.shop.service.ShopReturnPolicy;
+import com.javaboard.shop.service.pay.ShopPaymentSettings;
 import com.javaboard.shop.service.ShopShippingRegions;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
@@ -25,9 +26,11 @@ public class ShopSettingsAdminPage {
     private final ShopCarriers carriers;
     private final ShopFooter footer;
     private final ShopReturnPolicy returns;
+    private final ShopPaymentSettings payment;
 
     public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions, ShopCarriers carriers,
-                                 ShopFooter footer, ShopReturnPolicy returns) {
+                                 ShopFooter footer, ShopReturnPolicy returns, ShopPaymentSettings payment) {
+        this.payment = payment;
         this.footer = footer;
         this.returns = returns;
         this.settings = settings;
@@ -39,6 +42,7 @@ public class ShopSettingsAdminPage {
     public String settings(Model model) {
         model.addAttribute("settings", settings.current());
         model.addAttribute("returnPolicy", returns.current());
+        model.addAttribute("payment", payment.view());
         model.addAttribute("regions", regions.list());
         model.addAttribute("carriers", carriers.list());
         model.addAttribute("footer", footer.current());

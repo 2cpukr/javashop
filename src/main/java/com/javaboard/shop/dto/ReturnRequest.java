@@ -39,12 +39,12 @@ public record ReturnRequest(String kind, List<Long> items, String reason, String
                 new BusinessException(HttpStatus.BAD_REQUEST, "reason", "이유를 골라 주세요."));
     }
 
-    /** Checks the fields every kind shares: the details' length and, for a refund, the account. */
-    public void check(ReturnKind kind) {
+    /** Checks the fields every kind shares: the details' length and, for a refund by bank, the account. */
+    public void check(ReturnKind kind, boolean accountNeeded) {
         if (detail != null && detail.length() > 500) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "detail", "자세한 내용은 500자까지 쓸 수 있습니다.");
         }
-        if (!kind.refunds()) {
+        if (!kind.refunds() || !accountNeeded) {
             return;
         }
         if (bank.isEmpty() || bank.length() > 30) {

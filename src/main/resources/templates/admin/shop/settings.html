@@ -110,6 +110,40 @@
             </div>
         </form>
 
+        <form id="payment-form" class="admin-card" novalidate aria-labelledby="payment-title" th:with="pay=${payment.settings()}">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="payment-title" class="text-base font-semibold text-slate-900">카드 결제 (토스페이먼츠)</h2>
+                <p class="mt-1 text-sm text-slate-500">토스페이먼츠 가맹 계약 뒤 개발자센터의 "API 키"를 넣어요.</p>
+            </div>
+            <div class="space-y-4 px-5 py-4">
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="enabled" class="admin-checkbox" th:checked="${pay.enabled()}"> 주문서에 카드·간편결제 보이기
+                </label>
+                <label class="block max-w-3xl">
+                    <span class="text-sm font-medium text-slate-700">클라이언트 키</span>
+                    <input name="clientKey" maxlength="200" autocomplete="off" spellcheck="false" th:value="${pay.clientKey()}" class="admin-input font-mono">
+                    <span class="mt-1 block text-xs text-slate-500">test_로 시작하면 시험 결제(돈이 나가지 않음), live_면 실제 결제예요. 결제위젯 키(…_gck_)면 결제 화면에 결제 수단이 바로 보이고, API 개별 연동 키(…_ck_)면 결제 창이 열려요.</span>
+                </label>
+                <p class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    시크릿 키는 화면에 넣지 않아요. 서버의 .env에 JAVASHOP_TOSS_SECRET_KEY로 넣어요. 지금:
+                    <b th:text="${payment.secretSet()} ? '들어 있음' : '없음'">없음</b><span th:if="${payment.secretSet()}" th:text="${payment.secretTest()} ? ' (시험 키)' : ' (실제 키)'"> (시험 키)</span><span
+                        th:if="${payment.secretSet() and !#strings.isEmpty(pay.clientKey()) and !payment.keysFit()}"> · 클라이언트 키와 짝이 맞지 않아요(시험/실제, 위젯/API가 같아야 해요). 맞을 때까지 주문서에 카드 결제가 보이지 않아요.</span>
+                </p>
+                <label class="block max-w-xs">
+                    <span class="text-sm font-medium text-slate-700">결제 기다리는 시간(분)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="waitMinutes" type="number" min="10" max="1440" step="1" required inputmode="numeric" th:value="${pay.waitMinutes()}" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">결제 창에서 결제를 끝내지 않은 주문은 이 시간 뒤 취소하고 재고를 돌려놔요.</span>
+                </label>
+            </div>
+            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+                <div th:replace="~{admin/dialogs :: errors('payment-errors')}"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
+                    <button type="submit" class="admin-button">저장</button>
+                </div>
+            </div>
+        </form>
+
         <form id="returns-form" class="admin-card" novalidate aria-labelledby="returns-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="returns-title" class="text-base font-semibold text-slate-900">반품·교환·환불</h2>

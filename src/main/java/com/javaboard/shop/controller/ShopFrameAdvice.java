@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
  * orders waiting for a deposit (the notice under the header and the count by "내 주문") and the footer.
  */
 @ControllerAdvice(assignableTypes = {ShopPageController.class, ShopCartController.class, ShopOrderController.class,
-        ShopCouponController.class, ShopReturnController.class})
+        ShopCouponController.class, ShopReturnController.class, ShopPayController.class})
 public class ShopFrameAdvice {
 
     private final ShopSettings settings;

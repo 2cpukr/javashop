@@ -1,6 +1,7 @@
 package com.javaboard.shop.dto;
 
 import com.javaboard.shop.domain.CashReceipt;
+import com.javaboard.shop.domain.PaymentMethod;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,21 +16,27 @@ import java.util.regex.Pattern;
  * What the order form sends: who receives it and where, the installation date and request (when a line asks for
  * installation), the depositor's name, whether to keep the address, the shop consent (asked at the first order) and
  * the chosen coupons (none when missing), the cart lines to order ({@code lines}, their ids; none or empty: the whole
- * cart) and the 현금영수증 asked for ({@code cashReceipt} PERSONAL or BUSINESS with its number; none: not asked).
+ * cart), the 현금영수증 asked for ({@code cashReceipt} PERSONAL or BUSINESS with its number; none: not asked) and how
+ * it is paid ({@code payment} CARD, or 무통장 입금 when missing; a card order has no depositor and no 현금영수증).
  */
 public record OrderRequest(String name, String phone, String postcode, String address1, String address2,
                            LocalDate installDate, String installRequest, String depositorName, boolean keepAddress,
                            boolean agree, CouponChoice coupons, List<Long> lines, String cashReceipt,
-                           String cashReceiptNumber) {
+                           String cashReceiptNumber, String payment) {
 
     public OrderRequest {
         coupons = coupons == null ? CouponChoice.NONE : coupons;
         lines = lines == null ? List.of() : List.copyOf(lines);
     }
 
-    /** The 현금영수증 asked for, or none ("신청 안 함"). */
+    /** How the order is paid: CARD, or 무통장 입금 for anything else. */
+    public PaymentMethod paymentMethod() {
+        return "CARD".equals(payment) ? PaymentMethod.CARD : PaymentMethod.BANK_TRANSFER;
+    }
+
+    /** The 현금영수증 asked for, or none ("신청 안 함"; always none for a card order). */
     public Optional<CashReceipt> receipt() {
-        return CashReceipt.of(cashReceipt);
+        return paymentMethod() == PaymentMethod.CARD ? Optional.empty() : CashReceipt.of(cashReceipt);
     }
 
     private static final Pattern PHONE = Pattern.compile("[0-9-]{9,20}");
@@ -53,7 +60,9 @@ public record OrderRequest(String name, String phone, String postcode, String ad
         if (to.address2() != null && to.address2().length() > 200) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "address2", "상세 주소가 너무 깁니다.");
         }
-        require(trim(depositorName), 30, "depositorName", "입금자 이름을 입력해 주세요.");
+        if (paymentMethod() == PaymentMethod.BANK_TRANSFER) {
+            require(trim(depositorName), 30, "depositorName", "입금자 이름을 입력해 주세요.");
+        }
         if (installation && (installDate == null || !installDate.isAfter(today))) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "installDate", "설치 희망일을 내일 이후로 골라 주세요.");
         }

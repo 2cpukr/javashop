@@ -16,7 +16,7 @@
                      th:text="'입금 기한 ' + ${@displayTime.formatMinutes(view.order().depositDueAt)} + '까지'
                               + (${#strings.isEmpty(bankAccount)} ? '' : ' · ' + ${bankAccount})">입금 기한</div>
             </div>
-            <div class="shop-line-end"><span class="shop-status" th:classappend="${view.order().status.name()}" th:text="${view.order().status.label()}">상태</span></div>
+            <div class="shop-line-end"><span class="shop-status" th:classappend="${view.order().status.name()}" th:text="${view.order().statusLabel()}">상태</span></div>
         </li>
     </ul>
 </main>
