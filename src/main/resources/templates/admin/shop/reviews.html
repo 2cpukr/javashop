@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'shop-reviews')}">
+<head>
+    <title th:text="'상품 후기·문의 | ' + ${@generalSiteSettings.title()}">상품 후기·문의 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/shop-ui/reviews.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6">
+            <h1 class="admin-title">상품 후기·문의</h1>
+            <p class="mt-1 text-sm text-slate-500">회원이 남긴 상품 문의에 답하고, 후기에 답변을 달거나 숨깁니다. 비밀 문의는 쓴 회원과 쇼핑몰만 봅니다.
+                답변을 비우고 저장하면 답변이 지워집니다. 답변·숨기기는 감사 로그에 남습니다.</p>
+        </header>
+
+        <section class="admin-card" aria-labelledby="list-title">
+            <h2 id="list-title" class="sr-only" th:text="${tab.label()}">답변 대기 문의</h2>
+            <nav class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="후기·문의 목록">
+                <a th:each="item : ${tabs}" th:href="@{/admin/shop-reviews(tab=${item.key()})}" th:aria-current="${item == tab} ? 'page' : null"
+                   th:classappend="${item == tab} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium"
+                   th:text="${item.label()} + (${item.name() == 'WAITING' and waiting > 0} ? ' ' + ${waiting} : '')">답변 대기 문의</a>
+            </nav>
+            <p th:if="${rows.isEmpty()}" class="px-5 py-8 text-center text-sm text-slate-500"
+               th:text="${tab.name() == 'WAITING'} ? '답변을 기다리는 문의가 없습니다.' : '없습니다.'">없습니다.</p>
+            <ul class="divide-y divide-slate-200" th:unless="${rows.isEmpty()}">
+                <li th:each="row : ${rows}" class="px-5 py-4" th:attr="data-id=${row.id()},data-kind=${tab.questions()} ? 'questions' : 'reviews'">
+                    <p class="text-sm text-slate-500">
+                        <span th:text="${row.productName()} + ' · ' + ${row.writer()} + ' · ' + ${@displayTime.formatMinutes(row.createdAt())}">상품 · 회원 · 시각</span>
+                        <span th:if="${row.secret()}"> · 🔒 비밀</span>
+                        <span th:if="${row.hidden()}" class="font-medium text-amber-800"> · 숨김</span>
+                    </p>
+                    <p th:if="${row.rating() > 0}" class="mt-1 text-sm text-amber-600" th:text="${row.stars()}">★★★★★</p>
+                    <p class="mt-1 whitespace-pre-wrap text-slate-900" th:text="${row.content()}">내용</p>
+                    <form class="feedback-form mt-3" novalidate>
+                        <label class="block"><span class="sr-only" th:text="${tab.questions()} ? '답변' : '쇼핑몰 답변'">답변</span>
+                            <textarea name="text" rows="3" maxlength="1000" class="admin-input" th:placeholder="${tab.questions()} ? '답변' : '쇼핑몰 답변 (선택)'"
+                                      th:text="${row.answer()}"></textarea></label>
+                        <div class="feedback-errors mt-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert" hidden></div>
+                        <div class="mt-2 flex flex-wrap justify-end gap-2">
+                            <button data-manage type="button" class="hide-button rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" th:attr="data-hidden=${!row.hidden()}"
+                                    th:text="${row.hidden()} ? '다시 보이기' : '숨기기'">숨기기</button>
+                            <button data-manage type="submit"
+                                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">답변 저장</button>
+                        </div>
+                    </form>
+                </li>
+            </ul>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

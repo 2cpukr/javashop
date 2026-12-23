@@ -44,7 +44,14 @@ public enum ShopAuditAction implements AuditActionType {
     SHOP_REFUND_ACCOUNT_VIEW(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/account", "SHOP_RETURN"),
     SHOP_ORDER_CARD_PAY(AuditLogKind.MEMBER, "GET", "/shop/pay/toss/success", "SHOP_ORDER"),
     SHOP_ORDER_CARD_CANCEL(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cancel", "SHOP_ORDER"),
-    SHOP_ORDER_MASK(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/mask", "SHOP_ORDER");
+    SHOP_ORDER_MASK(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/mask", "SHOP_ORDER"),
+    SHOP_REVIEW_WRITE(AuditLogKind.MEMBER, "POST", "/shop/orders/{id}/reviews", "SHOP_REVIEW"),
+    SHOP_REVIEW_DELETE(AuditLogKind.MEMBER, "POST", "/shop/reviews/{id}/delete", "SHOP_REVIEW"),
+    SHOP_QUESTION_ASK(AuditLogKind.MEMBER, "POST", "/shop/items/{id}/questions", "SHOP_QUESTION"),
+    SHOP_REVIEW_REPLY(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/reviews/{id}/reply", "SHOP_REVIEW"),
+    SHOP_REVIEW_HIDE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/reviews/{id}/hidden", "SHOP_REVIEW"),
+    SHOP_QUESTION_ANSWER(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/questions/{id}/answer", "SHOP_QUESTION"),
+    SHOP_QUESTION_HIDE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/questions/{id}/hidden", "SHOP_QUESTION");
 
     private final AuditLogKind kind;
     private final String httpMethod;
