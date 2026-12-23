@@ -101,6 +101,16 @@ public class ShopOrder {
     @Column(name = "installed_at")
     private Instant installedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cash_receipt_type", length = 10)
+    private CashReceipt cashReceipt;
+
+    @Column(name = "cash_receipt_number", length = 20)
+    private String cashReceiptNumber;
+
+    @Column(name = "cash_receipt_issued_at")
+    private Instant cashReceiptIssuedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -139,6 +149,25 @@ public class ShopOrder {
      * The money of the order: goods, installation, shipping and the extra fee of the address's region
      * ({@code extraRegion} its name, null without), less what its coupons took off.
      */
+    /** The 현금영수증 the member asked for (none: null). */
+    public void askCashReceipt(CashReceipt kind, String number) {
+        this.cashReceipt = kind;
+        this.cashReceiptNumber = kind == null ? null : number;
+    }
+
+    /** Marks the 현금영수증 issued at 홈택스; false when none was asked or it already was. */
+    public boolean markCashReceiptIssued() {
+        if (cashReceipt == null || cashReceiptIssuedAt != null) {
+            return false;
+        }
+        cashReceiptIssuedAt = Instant.now();
+        return true;
+    }
+
+    public CashReceipt getCashReceipt() { return cashReceipt; }
+    public String getCashReceiptNumber() { return cashReceiptNumber; }
+    public Instant getCashReceiptIssuedAt() { return cashReceiptIssuedAt; }
+
     public void setTotals(long goods, long install, long shipping, long extra, String extraRegion, long discount,
                           Instant depositDueAt) {
         this.goodsTotal = goods;

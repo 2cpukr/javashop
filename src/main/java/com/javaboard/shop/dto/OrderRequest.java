@@ -1,5 +1,9 @@
 package com.javaboard.shop.dto;
 
+import com.javaboard.shop.domain.CashReceipt;
+import java.util.List;
+import java.util.Optional;
+
 import com.javaboard.exception.BusinessException;
 import com.javaboard.shop.domain.Recipient;
 import org.springframework.http.HttpStatus;
@@ -10,14 +14,22 @@ import java.util.regex.Pattern;
 /**
  * What the order form sends: who receives it and where, the installation date and request (when a line asks for
  * installation), the depositor's name, whether to keep the address, the shop consent (asked at the first order) and
- * the chosen coupons (none when missing).
+ * the chosen coupons (none when missing), the cart lines to order ({@code lines}, their ids; none or empty: the whole
+ * cart) and the 현금영수증 asked for ({@code cashReceipt} PERSONAL or BUSINESS with its number; none: not asked).
  */
 public record OrderRequest(String name, String phone, String postcode, String address1, String address2,
                            LocalDate installDate, String installRequest, String depositorName, boolean keepAddress,
-                           boolean agree, CouponChoice coupons) {
+                           boolean agree, CouponChoice coupons, List<Long> lines, String cashReceipt,
+                           String cashReceiptNumber) {
 
     public OrderRequest {
         coupons = coupons == null ? CouponChoice.NONE : coupons;
+        lines = lines == null ? List.of() : List.copyOf(lines);
+    }
+
+    /** The 현금영수증 asked for, or none ("신청 안 함"). */
+    public Optional<CashReceipt> receipt() {
+        return CashReceipt.of(cashReceipt);
     }
 
     private static final Pattern PHONE = Pattern.compile("[0-9-]{9,20}");
@@ -47,6 +59,11 @@ public record OrderRequest(String name, String phone, String postcode, String ad
         }
         if (installRequest != null && installRequest.length() > 200) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "installRequest", "요청 사항은 200자까지 쓸 수 있습니다.");
+        }
+        var receipt = receipt();
+        if (receipt.isPresent() && !receipt.get().accepts(trim(cashReceiptNumber))) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "cashReceiptNumber",
+                    "현금영수증 " + receipt.get().numberLabel() + "를 숫자로 입력해 주세요.");
         }
         if (consentNeeded && !agree) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "agree", "쇼핑몰 이용약관과 개인정보 수집·이용에 동의해 주세요.");

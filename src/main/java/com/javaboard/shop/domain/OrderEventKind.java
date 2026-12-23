@@ -14,6 +14,7 @@ public enum OrderEventKind {
     DELIVERED,
     VISIT,
     INSTALLED,
+    CASH_RECEIPT,
     CANCELED,
     EXPIRED;
 
@@ -30,6 +31,7 @@ public enum OrderEventKind {
             case DELIVERED -> "배송 완료: " + parts[0];
             case VISIT -> "설치 일정: " + visit(parts) + (part(parts, 2).isEmpty() ? "" : ", 기사 " + parts[2]);
             case INSTALLED -> "설치 완료";
+            case CASH_RECEIPT -> "현금영수증 발행";
             case CANCELED -> "취소";
             case EXPIRED -> "입금 기한이 지나 취소";
         };
@@ -52,6 +54,7 @@ public enum OrderEventKind {
             case DELIVERED -> "배송이 끝났어요 (" + carrier(parts[0]) + ")";
             case VISIT -> "설치 기사 방문일이 " + toward(visit(parts)) + " 정해졌어요";
             case INSTALLED -> "설치가 끝났어요";
+            case CASH_RECEIPT -> "현금영수증을 발행했어요";
             case CANCELED -> "주문이 취소됐어요";
             case EXPIRED -> "입금 기한이 지나 취소됐어요";
         };

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('장바구니')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<!--/* A visitor's cart: its lines are kept in this browser and drawn by site-ui/shop/shop.js from the product API.
+       Ordering asks them to sign in; the member's cart then takes these lines (same product: quantities added). */-->
+<main class="shop-in shop-main">
+    <div class="shop-heading"><h1>장바구니</h1></div>
+    <p id="guest-empty" class="shop-empty">장바구니가 비어 있습니다. <a th:href="@{/shop}">상품 보러 가기</a></p>
+    <div id="guest-filled" hidden>
+        <p class="shop-note">로그인하지 않고 담은 상품이에요. 이 브라우저에만 있어요. 주문할 때 로그인하면 회원 장바구니로 옮겨져요.</p>
+        <div class="shop-two">
+            <ul class="shop-lines" id="guest-lines" th:attr="data-api=@{/shop/api/v1/products/},data-item=@{/shop/items/}"></ul>
+            <aside class="shop-sum">
+                <div class="shop-sum-row total"><span>상품 금액</span><span id="guest-total">0원</span></div>
+                <p class="shop-muted">배송비와 쿠폰은 주문서에서 계산해요.</p>
+            </aside>
+        </div>
+        <div class="shop-two-end">
+            <a class="shop-btn primary" th:href="@{/shop/cart}">로그인하고 주문하기</a>
+        </div>
+        <p class="shop-muted">회원 장바구니에 같은 상품이 있으면 수량을 더해요.</p>
+    </div>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

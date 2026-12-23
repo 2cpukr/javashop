@@ -1,6 +1,8 @@
 package com.javaboard.shop.controller.admin;
 
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.shop.dto.FooterRequest;
+import com.javaboard.shop.service.ShopFooter;
 import com.javaboard.shop.dto.ShopSettingsRequest;
 import com.javaboard.shop.service.ShopSettingsAdmin;
 import jakarta.validation.Valid;
@@ -17,9 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class ShopSettingsAdminApi {
 
     private final ShopSettingsAdmin settings;
+    private final ShopFooter footer;
 
-    public ShopSettingsAdminApi(ShopSettingsAdmin settings) {
+    public ShopSettingsAdminApi(ShopSettingsAdmin settings, ShopFooter footer) {
         this.settings = settings;
+        this.footer = footer;
+    }
+
+    /** The shop footer's boxes (the business details). */
+    @PutMapping("/footer")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveFooter(@Valid @RequestBody FooterRequest body) {
+        footer.save(body);
     }
 
     @PutMapping

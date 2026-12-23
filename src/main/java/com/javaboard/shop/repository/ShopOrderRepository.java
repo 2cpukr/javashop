@@ -17,6 +17,9 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
     List<ShopOrder> findByUserIdOrderByIdDesc(Long userId);
 
+    /** The member's orders in one state, oldest first (the shop header's deposit notice: usually none or one). */
+    List<ShopOrder> findByUserIdAndStatusOrderByIdAsc(Long userId, OrderStatus status);
+
     Optional<ShopOrder> findByIdAndUserId(Long id, Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -28,7 +31,7 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
     /**
      * Orders for the shop's administrators, newest first, by the list's filters ({@code null} or {@code false}: any);
-     * {@code invoice} and {@code product} are LIKE patterns, {@code partial} keeps orders sent in part (일부 발송).
+     * {@code invoice} and {@code product} are LIKE patterns, {@code partial} keeps orders sent in part (일부 발송), {@code receiptPending} paid ones whose 현금영수증 is not issued yet.
      */
     @Query(value = """
             select o from ShopOrder o
@@ -42,6 +45,9 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
               and (:partial = false or (o.status = com.javaboard.shop.domain.OrderStatus.SHIPPING
                    and exists (select s.id from ShopShipment s where s.orderId = o.id)
                    and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)))
+              and (:receiptPending = false or (o.cashReceipt is not null and o.cashReceiptIssuedAt is null
+                   and o.status <> com.javaboard.shop.domain.OrderStatus.AWAITING_DEPOSIT
+                   and o.status <> com.javaboard.shop.domain.OrderStatus.CANCELED))
             order by o.id desc""",
             countQuery = """
             select count(o) from ShopOrder o
@@ -54,9 +60,13 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
               and (:product is null or exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.productName like :product escape '\\'))
               and (:partial = false or (o.status = com.javaboard.shop.domain.OrderStatus.SHIPPING
                    and exists (select s.id from ShopShipment s where s.orderId = o.id)
-                   and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)))""")
+                   and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)))
+              and (:receiptPending = false or (o.cashReceipt is not null and o.cashReceiptIssuedAt is null
+                   and o.status <> com.javaboard.shop.domain.OrderStatus.AWAITING_DEPOSIT
+                   and o.status <> com.javaboard.shop.domain.OrderStatus.CANCELED))""")
     Page<ShopOrder> findForAdmin(OrderStatus status, Instant from, Instant until, String depositor, String recipient,
-                                 String invoice, String carrier, String product, boolean partial, Pageable pageable);
+                                 String invoice, String carrier, String product, boolean partial, boolean receiptPending,
+                                 Pageable pageable);
 
     /** How many orders are sent in part: 배송·설치 with a parcel and a product (not installed) still unsent. */
     @Query("""
@@ -64,6 +74,13 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
               and exists (select s.id from ShopShipment s where s.orderId = o.id)
               and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)""")
     long countPartial();
+
+    /** How many paid orders (not canceled) wait for their 현금영수증 to be issued. */
+    @Query("""
+            select count(o) from ShopOrder o where o.cashReceipt is not null and o.cashReceiptIssuedAt is null
+              and o.status <> com.javaboard.shop.domain.OrderStatus.AWAITING_DEPOSIT
+              and o.status <> com.javaboard.shop.domain.OrderStatus.CANCELED""")
+    long countReceiptPending();
 
     @Query("select o.status, count(o) from ShopOrder o group by o.status")
     List<Object[]> countByStatus();

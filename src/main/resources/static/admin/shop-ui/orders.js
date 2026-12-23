@@ -69,6 +69,24 @@ function action(label, run) {
     return node;
 }
 
+// 현금영수증: what the member asked for; the shop issues it (홈택스 etc.) after the deposit and marks it here.
+function showReceipt(order) {
+    const row = element("div", "flex gap-3");
+    const value = element("dd", "flex flex-1 flex-wrap items-center gap-2 text-slate-900",
+        `${order.cashReceipt} · ${order.cashReceiptNumber}`);
+    if (order.cashReceiptIssuedAt) {
+        value.append(badge("발행함", "bg-emerald-50 text-emerald-700 ring-emerald-200"));
+    } else if (order.status === "AWAITING_DEPOSIT" || order.status === "CANCELED") {
+        value.append(badge(order.status === "CANCELED" ? "취소된 주문" : "입금 뒤 발행", "bg-slate-50 text-slate-600 ring-slate-200"));
+    } else {
+        const mark = action("발행함으로 표시", () => request(`${encodeURIComponent(order.id)}/cash-receipt`, { method: "POST" }));
+        mark.dataset.manage = "";
+        value.append(badge("발행 전", "bg-amber-50 text-amber-700 ring-amber-200"), mark);
+    }
+    row.append(element("dt", "w-32 shrink-0 text-slate-500", "현금영수증"), value);
+    infoFields.append(row);
+}
+
 function showDelivery(order) {
     deliveryList.replaceChildren();
     const delivery = order.delivery;
@@ -147,6 +165,9 @@ async function load() {
             parts.push(`쿠폰 -${won(order.discountTotal)}`);
         }
         field("합계", `${won(order.total)} (${parts.join(" · ")})`);
+        if (order.cashReceipt) {
+            showReceipt(order);
+        }
         for (const item of order.items) {
             const line = element("li", "flex justify-between gap-3 py-2");
             line.append(element("span", "", `${item.productName}${item.install ? " (설치까지)" : ""} × ${item.quantity}`),

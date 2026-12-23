@@ -8,11 +8,24 @@
     <p th:if="${error}" class="shop-error" role="alert" th:text="${error}">오류</p>
     <form th:action="@{/shop/orders}" method="post" class="shop-two" id="order-form" th:attr="data-price=@{/shop/order/price}">
         <div>
+            <input th:each="id : ${chosenLines}" type="hidden" name="lines" th:value="${id}">
+            <section class="shop-box">
+                <h2>주문 상품 <span class="shop-muted" th:text="|${lines.size()}개|">1개</span></h2>
+                <ul class="shop-order-lines">
+                    <li th:each="line : ${lines}"><span th:text="${line.name()} + (${line.install()} ? ' (설치까지)' : '') + ' × ' + ${line.quantity()}">상품 × 1</span>
+                        <b th:text="${#numbers.formatInteger((line.price() + (line.install() ? line.installFee() : 0)) * line.quantity(), 1, 'COMMA')} + '원'">0원</b></li>
+                </ul>
+                <p class="shop-muted" th:unless="${#lists.isEmpty(chosenLines)}">장바구니에서 고른 상품만 주문해요. 나머지는 장바구니에 남아요.</p>
+            </section>
             <section class="shop-box">
                 <h2>받는 분</h2>
                 <label class="shop-field"><span>이름 *</span><input name="name" th:value="${form.name()}" maxlength="30" required></label>
                 <label class="shop-field"><span>휴대폰 *</span><input name="phone" th:value="${form.phone()}" maxlength="20" inputmode="tel" required></label>
-                <label class="shop-field"><span>우편번호 *</span><input name="postcode" th:value="${form.postcode()}" maxlength="5" inputmode="numeric" required></label>
+                <div class="shop-postcode">
+                    <label class="shop-field"><span>우편번호 *</span><input name="postcode" th:value="${form.postcode()}" maxlength="5" inputmode="numeric" required></label>
+                    <button type="button" class="shop-btn" id="postcode-search" hidden>우편번호 찾기</button>
+                </div>
+                <p class="shop-muted" id="postcode-note" hidden>카카오 우편번호 서비스 창에서 주소를 고르면 채워져요. 직접 입력해도 돼요.</p>
                 <p class="shop-extra-hint" id="extra-hint" th:hidden="${totals.extraShipping() == 0}"
                    th:text="${totals.extraShipping() == 0} ? '' : ${totals.extra().region() + ' 지역이라 추가 배송비 ' + #numbers.formatInteger(totals.extraShipping(), 1, 'COMMA') + '원이 붙어요.'}"></p>
                 <label class="shop-field"><span>주소 *</span><input name="address1" th:value="${form.address1()}" maxlength="200" required></label>
@@ -56,6 +69,17 @@
                 <div class="shop-option on"><span>무통장 입금</span><span class="shop-muted">주문 후 안내하는 계좌로 입금하면 확인 뒤 준비를 시작합니다</span></div>
                 <div class="shop-option off"><span>카드 결제</span><span class="shop-muted">준비 중</span></div>
                 <label class="shop-field"><span>입금자 이름 *</span><input name="depositorName" th:value="${form.depositorName()}" maxlength="30" required></label>
+                <fieldset class="shop-receipt">
+                    <legend>현금영수증</legend>
+                    <label class="shop-check"><input type="radio" name="cashReceipt" value="" th:checked="${form.receipt().isEmpty()}"> 신청 안 함</label>
+                    <label class="shop-check" th:each="kind : ${receipts}"><input type="radio" name="cashReceipt" th:value="${kind.name()}"
+                            th:checked="${form.receipt().isPresent() and form.receipt().get() == kind}" th:attr="data-number=${kind.numberLabel()}">
+                        <span th:text="${kind.label()} + ' (' + ${kind.numberLabel()} + ')'">개인 소득공제</span></label>
+                    <label class="shop-field" id="receipt-number" th:hidden="${form.receipt().isEmpty()}"><span id="receipt-number-label"
+                            th:text="${form.receipt().isPresent()} ? ${form.receipt().get().numberLabel()} + ' *' : '번호 *'">번호 *</span>
+                        <input name="cashReceiptNumber" th:value="${form.cashReceiptNumber()}" maxlength="13" inputmode="numeric"></label>
+                    <p class="shop-muted">입금이 확인되면 쇼핑몰이 국세청(홈택스)에서 발행해요. 번호는 발행에만 쓰고 주문 기록과 함께 5년 보관해요.</p>
+                </fieldset>
             </section>
             <section class="shop-box" th:if="${consentNeeded}">
                 <h2>동의 (첫 주문 때 한 번)</h2>

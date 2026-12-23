@@ -29,6 +29,17 @@ window.adminApi.saveForm(form, {
     done: "쇼핑몰 설정을 저장했습니다."
 });
 
+const footer = document.querySelector("#footer-form");
+window.adminApi.saveForm(footer, {
+    errors: document.querySelector("#footer-errors"),
+    labels: { top: "맨 윗줄", links: "링크", text: "글자" },
+    send: () => request("footer", {
+        method: "PUT",
+        json: { top: footer.elements.top.value, links: footer.elements.links.value, text: footer.elements.text.value }
+    }),
+    done: "바닥글을 저장했습니다."
+});
+
 window.adminDialogs.editor({
     dialog: document.querySelector("#region-dialog"),
     title: document.querySelector("#region-title"),

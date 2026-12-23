@@ -3,6 +3,7 @@ package com.javaboard.shop.service;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.OrderEventKind;
+import com.javaboard.shop.domain.OrderStatus;
 import com.javaboard.shop.domain.PaymentMethod;
 import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.domain.ShopAddress;
@@ -74,14 +75,14 @@ public class ShopOrders {
     }
 
     /**
-     * Makes an order of everything in the cart with the chosen coupons and empties the cart; refuses when a line can no
-     * longer be ordered or a coupon used.
+     * Makes an order of the chosen cart lines (all of them when none is chosen) with the chosen coupons and takes those
+     * lines out of the cart; refuses when a line can no longer be ordered or a coupon used.
      */
     public ShopOrder place(Long userId, OrderRequest request) {
         var member = support.members().requireActive(userId);
-        var lines = cart.lines(userId);
+        var lines = cart.lines(userId, request.lines());
         if (lines.isEmpty()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "장바구니가 비어 있습니다.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "주문할 상품이 장바구니에 없습니다.");
         }
         var installation = lines.stream().anyMatch(CartLine::install);
         var consentNeeded = consentNeeded(userId);
@@ -98,6 +99,10 @@ public class ShopOrders {
                 request.depositorName().strip());
         var totals = priced.totals();
         var days = Math.clamp(money.settings().getInt(ShopSettings.DEPOSIT_DAYS, ShopSettings.DEFAULT_DEPOSIT_DAYS), 1, 30);
+        var receipt = request.receipt();
+        if (receipt.isPresent()) {
+            order.askCashReceipt(receipt.get(), request.cashReceiptNumber().strip());
+        }
         order.setTotals(totals.goods(), totals.installation(), totals.shipping(), totals.extraShipping(),
                 totals.extra().region(), totals.discount(),
                 Instant.now().plus(Duration.ofDays(days)));
@@ -107,7 +112,7 @@ public class ShopOrders {
             orderItems.save(new ShopOrderItem(order.getId(), line.productId(), line.name(), line.price(), line.install(),
                     line.install() ? line.installFee() : 0, line.quantity()));
         }
-        cart.clear(userId);
+        cart.clear(userId, lines);
         if (consentNeeded) {
             consents.save(new ShopConsent(userId));
         }
@@ -118,6 +123,12 @@ public class ShopOrders {
         support.events().byMember(order.getId(), OrderEventKind.PLACED, null);
         support.audit().recordMemberAction(ShopAuditAction.SHOP_ORDER_PLACE, member, "order=" + order.getId());
         return order;
+    }
+
+    /** The member's orders waiting for their deposit, oldest first. */
+    @Transactional(readOnly = true)
+    public List<ShopOrder> awaitingDeposit(Long userId) {
+        return orders.findByUserIdAndStatusOrderByIdAsc(userId, OrderStatus.AWAITING_DEPOSIT);
     }
 
     /** Cancels the member's order while it waits for the deposit, and puts the stock back. */

@@ -8,6 +8,10 @@
         <h1><span th:text="${categoryName}">전체</span> <small th:text="'(' + ${products.totalElements} + ')'">(0)</small></h1>
         <p th:if="${q != null and !#strings.isEmpty(q)}" class="shop-muted" th:text="'“' + ${q} + '” 검색 결과'"></p>
     </div>
+    <nav class="shop-sort" aria-label="정렬" th:unless="${products.empty}">
+        <a th:each="one : ${sorts}" th:href="@{/shop(category=${category},q=${q},sort=${one.name() == 'NEW'} ? null : ${one.key()})}"
+           th:text="${one.label()}" th:classappend="${one == sortNow} ? 'on'" th:aria-current="${one == sortNow} ? 'true' : null">새 상품</a>
+    </nav>
     <p th:if="${products.empty}" class="shop-empty">상품이 없습니다.</p>
     <ul class="shop-grid" th:unless="${products.empty}">
         <li th:each="item : ${products.content}" class="shop-card" th:classappend="${item.soldOut()} ? 'soldout'">
@@ -24,9 +28,9 @@
         </li>
     </ul>
     <nav class="shop-pages" th:if="${products.totalPages > 1}" aria-label="쪽">
-        <a th:if="${products.hasPrevious()}" th:href="@{/shop(category=${category},q=${q},page=${products.number - 1})}">이전</a>
+        <a th:if="${products.hasPrevious()}" th:href="@{/shop(category=${category},q=${q},page=${products.number - 1},sort=${sort})}">이전</a>
         <span th:text="${products.number + 1} + ' / ' + ${products.totalPages}">1 / 1</span>
-        <a th:if="${products.hasNext()}" th:href="@{/shop(category=${category},q=${q},page=${products.number + 1})}">다음</a>
+        <a th:if="${products.hasNext()}" th:href="@{/shop(category=${category},q=${q},page=${products.number + 1},sort=${sort})}">다음</a>
     </nav>
 </main>
 <footer th:replace="~{shop/fragments :: footer}"></footer>

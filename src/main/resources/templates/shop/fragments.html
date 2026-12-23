@@ -9,9 +9,10 @@
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
     <link rel="stylesheet" th:href="@{/site-ui/shop/shop.css}">
+    <script defer th:src="@{/site-ui/shop/shop.js}"></script>
 </head>
 <body>
-<header th:fragment="header" class="shop-top">
+<header th:fragment="header" class="shop-top" th:attr="data-signed-in=${signedIn}">
     <div class="shop-in shop-bar">
         <a class="shop-logo" th:href="@{/shop}" th:text="${shopName}">쇼핑몰</a>
         <form class="shop-search" th:action="@{/shop}" method="get" role="search">
@@ -22,9 +23,25 @@
             <a th:unless="${signedIn}" th:href="@{/login}">로그인</a>
             <a th:href="@{/shop/coupons}">쿠폰존</a>
             <a th:if="${signedIn}" th:href="@{/shop/my-coupons}">쿠폰함</a>
-            <a th:if="${signedIn}" th:href="@{/shop/orders}">내 주문</a>
+            <a th:if="${signedIn}" th:href="@{/shop/orders}">내 주문<span th:unless="${depositWaiting.isEmpty()}" class="shop-badge"
+                    th:text="${depositWaiting.size()}" th:title="|입금 대기 ${depositWaiting.size()}건|">0</span></a>
             <a th:if="${signedIn}" th:href="@{/shop/cart}">장바구니<span th:if="${cartCount > 0}" class="shop-badge" th:text="${cartCount}">0</span></a>
+            <a th:unless="${signedIn}" th:href="@{/shop/guest-cart}">장바구니<span class="shop-badge" id="guest-cart-count" hidden>0</span></a>
         </nav>
+    </div>
+    <!--/* A visitor's cart lives in the browser (site-ui/shop/shop.js); after signing in, the first shop page moves it
+           into the member's cart through this form and forgets it in the browser. */-->
+    <form th:if="${signedIn}" id="guest-merge" th:action="@{/shop/cart/merge}" method="post" hidden>
+        <input type="hidden" name="lines">
+    </form>
+    <div class="shop-in" th:unless="${depositWaiting == null or depositWaiting.isEmpty()}" th:with="first=${depositWaiting[0]}">
+        <p class="shop-note shop-deposit" role="status">
+            <span th:text="|입금을 기다리는 주문이 ${depositWaiting.size()}건 있어요.|">입금을 기다리는 주문이 1건 있어요.</span>
+            <b th:text="${#numbers.formatInteger(first.total, 1, 'COMMA')} + '원'">0원</b>
+            <span th:unless="${#strings.isEmpty(bankAccount)}" th:text="'· ' + ${bankAccount}">· 계좌</span>
+            <b th:text="'· ' + ${@displayTime.formatMinutes(first.depositDueAt)} + '까지'">· 기한</b>
+            · <a th:href="@{/shop/orders/{id}(id=${first.id})}">주문 보기</a>
+        </p>
     </div>
     <nav class="shop-cats" aria-label="분류">
         <div class="shop-in">
@@ -52,9 +69,23 @@
         <strong th:unless="${totals.freeShipping()}" th:text="${#numbers.formatInteger(totals.freeShippingLeft(), 1, 'COMMA')} + '원 더 담으면 배송비가 무료예요'">11,000원 더 담으면 배송비가 무료예요</strong>
     </div>
 </aside>
+<!--/* The shop's footer: the administrator's top line, links and text (the business details, ShopFooter), then
+       "커뮤니티로 가기" and the shop's name. */-->
 <footer th:fragment="footer" class="shop-foot">
     <div class="shop-in">
-        <a th:href="@{/}">커뮤니티로 가기</a>
+        <p class="shop-foot-top" th:unless="${footer.top().isEmpty()}">
+            <th:block th:each="item, at : ${footer.top()}"><span th:unless="${at.first}"> · </span><a th:if="${item.href() != null}"
+                    th:href="@{${item.href()}}" th:text="${item.text()}">안내</a><span th:if="${item.href() == null}" th:text="${item.text()}">고객센터</span></th:block>
+        </p>
+        <ul class="shop-foot-links" th:each="row, rowAt : ${footer.links()}">
+            <li th:each="item : ${row}"><a th:href="@{${item.href()}}" th:text="${item.text()}" th:classappend="${item.bold()} ? 'bold'">약관</a></li>
+            <li th:if="${rowAt.last}"><a th:href="@{/}">커뮤니티로 가기</a></li>
+        </ul>
+        <ul class="shop-foot-links" th:if="${footer.links().isEmpty()}"><li><a th:href="@{/}">커뮤니티로 가기</a></li></ul>
+        <p th:each="item : ${footer.text()}"><a th:if="${item.href() != null}" th:href="@{${item.href()}}" th:text="${item.text()}"
+                th:classappend="${item.bold()} ? 'bold'">사업자 정보 확인</a><span th:if="${item.href() == null}" th:text="${item.text()}"
+                th:classappend="${item.bold()} ? 'bold'">상호</span></p>
+        <p class="shop-foot-end" th:text="'© ' + ${shopName}">© 쇼핑몰</p>
     </div>
 </footer>
 </body>

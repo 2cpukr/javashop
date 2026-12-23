@@ -46,6 +46,13 @@ public class ShopOrderAdminApi {
         orders.advance(id, body.status());
     }
 
+    /** The 현금영수증 was issued at 홈택스. */
+    @PostMapping("/{id}/cash-receipt")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cashReceipt(@PathVariable Long id) {
+        orders.cashReceiptIssued(id);
+    }
+
     @PostMapping("/{id}/cancel")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(@PathVariable Long id) {
