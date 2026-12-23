@@ -8,6 +8,8 @@ import com.javaboard.shop.domain.ShopCoupon;
 import com.javaboard.shop.domain.ShopMemberCoupon;
 import com.javaboard.shop.domain.ShopOrder;
 import com.javaboard.shop.domain.ShopOrderEvent;
+import com.javaboard.shop.domain.ShopQuestion;
+import com.javaboard.shop.domain.ShopReview;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +17,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * When javaboard purges a member for good: their cart, kept address, shop consent and coupons go (a coupon issued to
+ * When javaboard purges a member for good: their cart, kept address, shop consent, coupons, reviews and questions go (a coupon issued to
  * them alone is deleted too), and so do the refund accounts they gave; their orders stay for the period the law asks orders to be kept, no longer linked to the
  * account.
  */
@@ -31,7 +33,7 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
     @Override
     public List<Class<?>> entities() {
         return List.of(ShopCartItem.class, ShopAddress.class, ShopConsent.class, ShopMemberCoupon.class,
-                ShopCoupon.class, ShopOrder.class, ShopOrderEvent.class);
+                ShopCoupon.class, ShopOrder.class, ShopOrderEvent.class, ShopReview.class, ShopQuestion.class);
     }
 
     @Override
@@ -41,6 +43,8 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
                 "delete from ShopAddress a where a.userId = :id",
                 "delete from ShopConsent c where c.userId = :id",
                 "delete from ShopMemberCoupon c where c.userId = :id",
+                "delete from ShopReview r where r.userId = :id",
+                "delete from ShopQuestion q where q.userId = :id",
                 "delete from ShopRefundAccount a where a.returnId in (select r.id from ShopReturn r"
                         + " where r.orderId in (select o.id from ShopOrder o where o.userId = :id))",
                 "update ShopOrder o set o.userId = null where o.userId = :id",
