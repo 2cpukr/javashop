@@ -97,6 +97,7 @@ public class ShopOrders {
         var consentNeeded = consentNeeded(userId);
         request.check(today(), installation, consentNeeded);
         var priced = money.pricing().price(userId, lines, request.postcode(), request.coupons());
+        stock.checkHeld(userId, lines);
         for (var line : lines) {
             if (!line.available() || !stock.take(line)) {
                 throw new BusinessException(HttpStatus.CONFLICT, line.name() + ": 지금은 주문할 수 없거나 재고가 모자랍니다.");
