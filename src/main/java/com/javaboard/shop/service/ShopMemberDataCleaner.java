@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * When javaboard purges a member for good: their cart, kept address, shop consent and coupons go (a coupon issued to
- * them alone is deleted too); their orders stay for the period the law asks orders to be kept, no longer linked to the
+ * them alone is deleted too), and so do the refund accounts they gave; their orders stay for the period the law asks orders to be kept, no longer linked to the
  * account.
  */
 @Component
@@ -41,6 +41,8 @@ public class ShopMemberDataCleaner implements MemberDataCleaner {
                 "delete from ShopAddress a where a.userId = :id",
                 "delete from ShopConsent c where c.userId = :id",
                 "delete from ShopMemberCoupon c where c.userId = :id",
+                "delete from ShopRefundAccount a where a.returnId in (select r.id from ShopReturn r"
+                        + " where r.orderId in (select o.id from ShopOrder o where o.userId = :id))",
                 "update ShopOrder o set o.userId = null where o.userId = :id",
                 "update ShopOrderEvent e set e.actorId = null where e.actorId = :id");
         // A coupon issued to them alone: deleted, and no longer pointing at the account (a coupon without a member

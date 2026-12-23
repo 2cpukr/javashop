@@ -40,6 +40,20 @@ window.adminApi.saveForm(footer, {
     done: "바닥글을 저장했습니다."
 });
 
+const returnsForm = document.querySelector("#returns-form");
+window.adminApi.saveForm(returnsForm, {
+    errors: document.querySelector("#returns-errors"),
+    labels: { days: "신청 기간", shipping: "반품 배송비", address: "돌려보낼 주소", guide: "안내" },
+    send: () => request("returns", {
+        method: "PUT",
+        json: {
+            days: number(returnsForm.elements.days), shipping: number(returnsForm.elements.shipping),
+            address: returnsForm.elements.address.value, guide: returnsForm.elements.guide.value
+        }
+    }),
+    done: "반품·교환·환불 기준을 저장했습니다."
+});
+
 window.adminDialogs.editor({
     dialog: document.querySelector("#region-dialog"),
     title: document.querySelector("#region-title"),

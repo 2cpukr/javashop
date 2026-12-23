@@ -65,6 +65,35 @@
         <p th:if="${order.cashReceipt != null}" class="shop-muted"
            th:text="'현금영수증: ' + ${order.cashReceipt.label()} + ' · ' + (${order.cashReceiptIssuedAt != null} ? '발행함' : '입금 확인 뒤 발행')">현금영수증</p>
     </section>
+    <!--/* 반품·교환 (received products within the shop's days) and 취소 요청 (paid, not sent yet), and the requests so far. */-->
+    <section class="shop-box" id="returns" th:if="${returns.returnable() or returns.cancelable() or !returns.requests().isEmpty()}">
+        <h2>반품·교환·취소</h2>
+        <p th:if="${returns.returnable()}" class="shop-muted"
+           th:text="|받은 날부터 ${returns.days()}일 안에 신청할 수 있어요 (${#temporals.format(returns.until(), 'M월 d일')}까지). |
+                    + (${returns.shipping() > 0} ? |단순 변심은 왕복 배송비 ${#numbers.formatInteger(returns.shipping() * 2, 1, 'COMMA')}원을 빼고 돌려드려요. | : '')
+                    + '상품 불량·오배송은 쇼핑몰이 부담해요.'">기간 안내</p>
+        <p th:if="${returns.cancelable()}" class="shop-muted">입금이 확인됐고 아직 보내지 않은 주문이에요. 취소를 요청하면 쇼핑몰이 확인한 뒤 계좌로 환불해요.</p>
+        <ul class="shop-returns" th:unless="${returns.requests().isEmpty()}">
+            <li th:each="request : ${returns.requests()}">
+                <div><b th:text="${request.kindLabel()}">반품</b>
+                    <span th:unless="${request.items().isEmpty()}" th:text="'· ' + ${#strings.listJoin(request.items(), ', ')}">· SSD × 1</span>
+                    <span th:if="${request.reasonLabel() != null}" class="shop-muted" th:text="'· ' + ${request.reasonLabel()}">· 단순 변심</span>
+                    <span class="shop-status" th:classappend="${request.status()}" th:text="${request.statusLabel()}">접수 대기</span></div>
+                <div class="shop-muted" th:if="${request.refundAmount() != null}"
+                     th:text="'환불한 금액 ' + ${#numbers.formatInteger(request.refundAmount(), 1, 'COMMA')} + '원'">환불</div>
+                <div class="shop-muted" th:if="${request.refundAmount() == null and request.kind() != 'EXCHANGE' and request.open()}"
+                     th:text="'예상 환불 금액 ' + ${#numbers.formatInteger(request.expectedRefund(), 1, 'COMMA')} + '원'
+                              + (${request.returnShipping() > 0} ? ' (반품 배송비 ' + ${#numbers.formatInteger(request.returnShipping(), 1, 'COMMA')} + '원 뺌)' : '')">예상</div>
+                <div class="shop-warn" th:if="${request.rejectReason() != null}" th:text="'거절 이유: ' + ${request.rejectReason()}">거절</div>
+            </li>
+        </ul>
+        <div class="shop-btns">
+            <a class="shop-link" th:href="@{/shop/returns-policy}">반품·교환·환불 안내</a>
+            <a th:if="${returns.returnable()}" class="shop-btn" th:href="@{/shop/orders/{id}/returns/new(id=${order.id},kind='RETURN')}">반품 신청</a>
+            <a th:if="${returns.returnable()}" class="shop-btn" th:href="@{/shop/orders/{id}/returns/new(id=${order.id},kind='EXCHANGE')}">교환 신청</a>
+            <a th:if="${returns.cancelable()}" class="shop-btn" th:href="@{/shop/orders/{id}/returns/new(id=${order.id},kind='CANCEL')}">취소 요청</a>
+        </div>
+    </section>
     <section class="shop-box" th:unless="${tracking.history().isEmpty()}">
         <h2>상태 기록</h2>
         <ul class="shop-history">

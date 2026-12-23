@@ -87,6 +87,74 @@ function showReceipt(order) {
     infoFields.append(row);
 }
 
+// 반품·교환·취소 requests: a row each with its amounts and the buttons for its next steps.
+const returnsApi = window.adminApi.client("../api/admin/shop/returns");
+const returnsBox = document.querySelector("#returns-box");
+const returnsList = document.querySelector("#returns-list");
+const returnTones = {
+    REQUESTED: "bg-amber-50 text-amber-700 ring-amber-200", PICKING_UP: "bg-sky-50 text-sky-700 ring-sky-200",
+    ARRIVED: "bg-violet-50 text-violet-700 ring-violet-200", REFUNDED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    EXCHANGED: "bg-emerald-50 text-emerald-700 ring-emerald-200", REJECTED: "bg-slate-50 text-slate-600 ring-slate-200"
+};
+
+function showReturns(order) {
+    returnsList.replaceChildren();
+    returnsBox.hidden = order.returns.length === 0;
+    for (const asked of order.returns) {
+        const parts = [asked.kindLabel];
+        if (asked.items.length) {
+            parts.push(asked.items.join(", "));
+        }
+        if (asked.reasonLabel) {
+            parts.push(asked.reasonLabel);
+        }
+        const money = asked.refundAmount !== null ? `환불 ${won(asked.refundAmount)}`
+            : asked.kind === "EXCHANGE" ? "" : `예상 환불 ${won(asked.expectedRefund)}`
+                + (asked.returnShipping > 0 ? ` (반품 배송비 ${won(asked.returnShipping)})` : "");
+        const details = [asked.detail ? `"${asked.detail}"` : "", money,
+            asked.carrierName ? `회수 ${asked.carrierName} ${asked.invoice ?? ""}`.trim() : "",
+            asked.rejectReason ? `거절 이유: ${asked.rejectReason}` : ""].filter(Boolean);
+        const buttons = [];
+        const step = (label, path) => action(label, () => returnsApi(`${asked.id}/${path}`, { method: "POST" }));
+        if (asked.status === "REQUESTED" && asked.kind !== "CANCEL") {
+            buttons.push(dialogButton("받기", () => openAccept(asked)));
+        }
+        if (asked.status === "REQUESTED" && asked.kind === "CANCEL") {
+            buttons.push(dialogButton("환불 완료", () => openRefund(asked)));
+        }
+        if (asked.status === "PICKING_UP") {
+            buttons.push(step("도착 확인", "arrived"));
+        }
+        if (asked.status === "ARRIVED" && asked.kind === "RETURN") {
+            buttons.push(dialogButton("환불 완료", () => openRefund(asked)));
+        }
+        if (asked.status === "ARRIVED" && asked.kind === "EXCHANGE") {
+            buttons.push(step("교환 끝", "exchanged"));
+        }
+        if (asked.status === "REQUESTED" || asked.status === "PICKING_UP") {
+            buttons.push(dialogButton("거절", () => openReject(asked)));
+        }
+        for (const node of buttons) {
+            node.dataset.manage = "";
+        }
+        const row = element("li", "flex flex-wrap items-center justify-between gap-3 px-4 py-3");
+        const text = element("div", "min-w-0 flex-1");
+        text.append(element("div", "font-medium text-slate-900", parts.join(" · ")),
+            element("div", "text-slate-500", details.join(" · ")));
+        const end = element("div", "flex items-center gap-2");
+        end.append(badge(asked.statusLabel, returnTones[asked.status] ?? returnTones.REJECTED), ...buttons);
+        row.append(text, end);
+        returnsList.append(row);
+    }
+}
+
+function dialogButton(label, open) {
+    const node = element("button", button, label);
+    node.type = "button";
+    node.addEventListener("click", open);
+    return node;
+}
+
 function showDelivery(order) {
     deliveryList.replaceChildren();
     const delivery = order.delivery;
@@ -175,6 +243,7 @@ async function load() {
             infoItems.append(line);
         }
         showDelivery(order);
+        showReturns(order);
         showHistory(order);
     } catch (error) {
         window.adminApi.showErrors(infoErrors, error);
@@ -316,4 +385,71 @@ window.adminDialogs.confirmDelete({
     buttons: ".order-cancel",
     action: id => request(`${encodeURIComponent(id)}/cancel`, { method: "POST" }),
     doneMessage: name => `${name}을(를) 취소했습니다.`
+});
+
+// The 반품·교환 dialogs: 받기 (pickup carrier and invoice), 거절 (a reason the member sees), 환불 완료 (the amount sent).
+let asking = null;
+
+function decisionDialog(id, open, send, labels) {
+    const dialog = document.querySelector(`#${id}-dialog`);
+    const form = dialog.querySelector("form");
+    const errors = document.querySelector(`#${id}-errors`);
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const submit = document.querySelector(`#${id}-submit`);
+        submit.disabled = true;
+        try {
+            await send(form);
+            dialog.close();
+            changed = true;
+            await load();
+        } catch (error) {
+            window.adminApi.showErrors(errors, error, labels);
+        } finally {
+            submit.disabled = false;
+        }
+    });
+    return asked => {
+        asking = asked;
+        form.reset();
+        errors.hidden = true;
+        open?.(form, asked);
+        dialog.showModal();
+    };
+}
+
+const openAccept = decisionDialog("return-accept", null, form => returnsApi(`${asking.id}/accept`, {
+    method: "POST",
+    json: { carrierId: form.elements.carrierId.value ? Number(form.elements.carrierId.value) : null, invoice: form.elements.invoice.value }
+}), { carrierId: "회수 택배사", invoice: "회수 송장 번호" });
+
+const openReject = decisionDialog("return-reject", null, form => returnsApi(`${asking.id}/reject`, {
+    method: "POST", json: { reason: form.elements.reason.value }
+}), { reason: "거절 이유" });
+
+const accountText = document.querySelector("#return-refund-account");
+const openRefund = decisionDialog("return-refund", (form, asked) => {
+    const cancel = asked.kind === "CANCEL";
+    document.querySelector("#return-refund-title").textContent = cancel ? "취소 요청 환불" : "환불 완료";
+    document.querySelector("#return-refund-what").textContent = [asked.kindLabel, ...asked.items, asked.reasonLabel]
+        .filter(Boolean).join(" · ") + (asked.memberPays ? " (반품 배송비 회원 부담)" : asked.reasonLabel ? " (쇼핑몰 부담)" : "");
+    document.querySelector("#return-restock-row").hidden = cancel;
+    document.querySelector("#return-refund-note").textContent = cancel
+        ? "계좌로 보낸 뒤 저장하세요. 주문이 취소되고 재고·쿠폰이 돌아가요."
+        : "계좌로 보낸 뒤 저장하세요. 회원의 주문에 \"환불했어요\"가 남아요.";
+    form.elements.amount.value = asked.expectedRefund;
+    accountText.textContent = asked.account ? "(가려 둠)" : "(지웠거나 없음)";
+    document.querySelector("#return-account-show").hidden = !asked.account;
+}, form => returnsApi(`${asking.id}/refund`, {
+    method: "POST",
+    json: { amount: form.elements.amount.value === "" ? null : Number(form.elements.amount.value), restock: form.elements.restock.checked }
+}), { amount: "환불한 금액" });
+
+document.querySelector("#return-account-show").addEventListener("click", async () => {
+    try {
+        const shown = await returnsApi(`${asking.id}/account`, { method: "POST" });
+        accountText.textContent = shown.account;
+    } catch (error) {
+        window.adminApi.showErrors(document.querySelector("#return-refund-errors"), error);
+    }
 });

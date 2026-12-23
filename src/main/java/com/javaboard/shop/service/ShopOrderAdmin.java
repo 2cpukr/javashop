@@ -43,10 +43,12 @@ public class ShopOrderAdmin {
     private final ShopOrders shopOrders;
     private final ShopOrderEvents events;
     private final AuditRecorder audit;
+    private final ShopReturnRecords returns;
 
     public ShopOrderAdmin(ShopOrderRepository orders, ShopOrderItemRepository orderItems,
                           ShopShipmentRepository shipments, ShopOrders shopOrders, ShopOrderEvents events,
-                          AuditRecorder audit) {
+                          AuditRecorder audit, ShopReturnRecords returns) {
+        this.returns = returns;
         this.orders = orders;
         this.orderItems = orderItems;
         this.shipments = shipments;
@@ -62,7 +64,7 @@ public class ShopOrderAdmin {
         var until = filter.to() == null ? null : filter.to().plusDays(1).atStartOfDay(zone).toInstant();
         var found = orders.findForAdmin(filter.status(), from, until, filter.search("depositor"),
                 filter.search("recipient"), filter.like("invoice"), filter.carrier(), filter.like("product"),
-                filter.partial(), filter.receiptPending(), PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE));
+                filter.partial(), filter.receiptPending(), filter.returnsOpen(), PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE));
         if (found.isEmpty()) {
             return found.map(order -> new AdminOrderRow(new OrderView(order, List.of()), null));
         }
@@ -106,7 +108,7 @@ public class ShopOrderAdmin {
         audit.recordAdminAction(ShopAuditAction.SHOP_ORDER_VIEW, String.valueOf(orderId));
         var items = orderItems.findByOrderIdOrderById(orderId);
         return AdminOrderView.of(order, items, Delivery.of(order, items, shipments.findByOrderIdOrderById(orderId)),
-                events.forAdmin(orderId));
+                events.forAdmin(orderId), returns.views(orderId));
     }
 
     /** Moves the order to the next step; refuses any other step (e.g. one already taken by another administrator). */

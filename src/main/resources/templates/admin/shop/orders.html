@@ -25,8 +25,8 @@
             </div>
             <nav id="order-status-tabs" class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="주문 상태">
                 <a th:href="@{/admin/shop-orders}"
-                   th:aria-current="${status == null and !partial and !receiptTab} ? 'page' : null"
-                   th:classappend="${status == null and !partial and !receiptTab} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   th:aria-current="${status == null and !partial and !receiptTab and !returnsTab} ? 'page' : null"
+                   th:classappend="${status == null and !partial and !receiptTab and !returnsTab} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                    class="order-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">전체</a>
                 <a th:each="value : ${statuses}" th:href="@{/admin/shop-orders(status=${value.name()})}"
                    th:aria-current="${status == value} ? 'page' : null"
@@ -49,11 +49,19 @@
                     <span>현금영수증 발행 전</span>
                     <span class="tabular-nums" th:text="${receiptCount}">0</span>
                 </a>
+                <a th:href="@{/admin/shop-orders(status='RETURNS')}"
+                   th:aria-current="${returnsTab} ? 'page' : null"
+                   th:classappend="${returnsTab} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="order-status-tab inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium">
+                    <span>반품·교환·취소 요청</span>
+                    <span class="tabular-nums" th:text="${returnsCount}">0</span>
+                </a>
             </nav>
             <form id="order-filter" method="get" th:action="@{/admin/shop-orders}" class="flex flex-wrap items-end gap-2 border-b border-slate-200 px-5 py-3">
                 <input th:if="${status}" type="hidden" name="status" th:value="${status.name()}">
                 <input th:if="${partial}" type="hidden" name="status" value="PARTIAL">
                 <input th:if="${receiptTab}" type="hidden" name="status" value="RECEIPT">
+                <input th:if="${returnsTab}" type="hidden" name="status" value="RETURNS">
                 <label class="text-sm"><span class="block text-xs font-medium text-slate-600">주문일 부터</span>
                     <input type="date" name="from" th:value="${filter.from()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                 </label>
@@ -152,6 +160,13 @@
                 </div>
                 <ul id="delivery-list" class="divide-y divide-slate-100 text-sm"></ul>
             </section>
+            <section id="returns-box" hidden class="mt-4 rounded-lg border border-slate-200">
+                <div class="border-b border-slate-200 px-4 py-3">
+                    <h3 class="text-sm font-semibold text-slate-900">반품·교환·취소</h3>
+                </div>
+                <ul id="returns-list" class="divide-y divide-slate-100 text-sm"></ul>
+                <p class="border-t border-slate-200 px-4 py-2 text-xs text-slate-500">순서: 접수 대기 → 받기(회수 송장, 선택) → 도착 확인 → 반품은 "환불 완료"(계좌로 직접 보낸 뒤), 교환은 "발송 추가"로 새 상품을 보내고 "교환 끝". 취소 요청은 환불하면 주문이 취소돼요. 계좌 보기는 감사 로그에 남아요.</p>
+            </section>
             <dl id="info-fields" class="mt-4 space-y-2 text-sm"></dl>
             <ul id="info-items" class="mt-4 divide-y divide-slate-100 border-t border-slate-200 text-sm"></ul>
             <section class="mt-4 rounded-lg border border-slate-200 px-4 py-3">
@@ -211,6 +226,66 @@
                 </label>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('visit-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="return-accept-dialog" aria-labelledby="return-accept-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="return-accept-title" class="text-lg font-semibold text-slate-900">반품·교환 받기</h2>
+            <div th:replace="~{admin/dialogs :: errors('return-accept-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">회수 택배사</span>
+                    <select name="carrierId" class="admin-input">
+                        <option value="">(회원이 보내거나 나중에)</option>
+                        <option th:each="carrier : ${carriers}" th:value="${carrier.id}" th:text="${carrier.name}">CJ대한통운</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">회수 송장 번호</span>
+                    <input name="invoice" maxlength="50" autocomplete="off" class="admin-input">
+                </label>
+                <p class="text-xs text-slate-500">회원의 주문 화면에 "접수됐어요"와 회수 택배사가 보여요.</p>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+                <button type="submit" id="return-accept-submit" class="admin-button">받기</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="return-reject-dialog" aria-labelledby="return-reject-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="return-reject-title" class="text-lg font-semibold text-slate-900">요청 거절</h2>
+            <div th:replace="~{admin/dialogs :: errors('return-reject-errors')}"></div>
+            <label class="mt-4 block">
+                <span class="text-sm font-medium text-slate-700">거절 이유<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                <textarea name="reason" rows="3" maxlength="200" required class="admin-input"></textarea>
+                <span class="mt-1 block text-xs text-slate-500">회원의 주문 화면에 그대로 보여요.</span>
+            </label>
+            <div th:replace="~{admin/dialogs :: requiredActions('return-reject-submit', '거절')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="return-refund-dialog" aria-labelledby="return-refund-title" class="w-full max-w-md admin-dialog">
+        <form method="dialog" novalidate class="p-6">
+            <h2 id="return-refund-title" class="text-lg font-semibold text-slate-900">환불 완료</h2>
+            <p id="return-refund-what" class="mt-2 text-sm text-slate-600"></p>
+            <div th:replace="~{admin/dialogs :: errors('return-refund-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">환불한 금액(원)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="amount" type="number" min="0" step="1" required inputmode="numeric" class="admin-input">
+                </label>
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <span class="text-slate-500">계좌:</span>
+                    <span id="return-refund-account" class="text-slate-900">(가려 둠)</span>
+                    <button type="button" id="return-account-show" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">계좌 보기</button>
+                </div>
+                <div id="return-restock-row"><label class="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" name="restock" checked class="h-4 w-4"> 반품 상품을 재고로 돌리기</label></div>
+                <p id="return-refund-note" class="text-xs text-slate-500">계좌로 보낸 뒤 저장하세요. 회원의 주문에 "환불했어요"가 남아요.</p>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('return-refund-submit', '저장')}"></div>
         </form>
     </dialog>
 

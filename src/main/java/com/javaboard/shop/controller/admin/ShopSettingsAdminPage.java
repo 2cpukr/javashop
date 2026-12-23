@@ -5,6 +5,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.service.ShopSettingsAdmin;
 import com.javaboard.shop.service.ShopCarriers;
 import com.javaboard.shop.service.ShopFooter;
+import com.javaboard.shop.service.ShopReturnPolicy;
 import com.javaboard.shop.service.ShopShippingRegions;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
@@ -23,10 +24,12 @@ public class ShopSettingsAdminPage {
     private final ShopShippingRegions regions;
     private final ShopCarriers carriers;
     private final ShopFooter footer;
+    private final ShopReturnPolicy returns;
 
     public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions, ShopCarriers carriers,
-                                 ShopFooter footer) {
+                                 ShopFooter footer, ShopReturnPolicy returns) {
         this.footer = footer;
+        this.returns = returns;
         this.settings = settings;
         this.regions = regions;
         this.carriers = carriers;
@@ -35,6 +38,7 @@ public class ShopSettingsAdminPage {
     @GetMapping(value = "/admin/" + ShopAdminMenus.SETTINGS, produces = MediaType.TEXT_HTML_VALUE)
     public String settings(Model model) {
         model.addAttribute("settings", settings.current());
+        model.addAttribute("returnPolicy", returns.current());
         model.addAttribute("regions", regions.list());
         model.addAttribute("carriers", carriers.list());
         model.addAttribute("footer", footer.current());

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('반품·교환·환불 안내')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<!--/* The shop's 반품·교환·환불 guide (shop settings): the administrator's text and the rules the request form uses. */-->
+<main class="shop-in shop-main shop-narrow">
+    <div class="shop-heading"><h1>반품·교환·환불 안내</h1></div>
+    <section class="shop-box">
+        <dl class="shop-rows">
+            <div><dt>신청 기간</dt><dd th:text="|받은 날(배송 완료)부터 ${policy.days()}일|">7일</dd></div>
+            <div><dt>반품 배송비</dt><dd th:text="${policy.shipping() == 0} ? '없음'
+                    : '편도 ' + ${#numbers.formatInteger(policy.shipping(), 1, 'COMMA')} + '원 (단순 변심은 왕복을 환불 금액에서 빼요)'">배송비</dd></div>
+            <div th:unless="${#strings.isEmpty(policy.address())}"><dt>돌려보낼 주소</dt><dd th:text="${policy.address()}">주소</dd></div>
+        </dl>
+        <p class="shop-text" th:unless="${#strings.isEmpty(policy.guide())}" th:text="${policy.guide()}">안내</p>
+        <p class="shop-muted">신청은 로그인한 뒤 "내 주문"의 주문 화면에서 해요.</p>
+    </section>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

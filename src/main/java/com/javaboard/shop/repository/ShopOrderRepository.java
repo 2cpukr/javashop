@@ -31,7 +31,7 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
     /**
      * Orders for the shop's administrators, newest first, by the list's filters ({@code null} or {@code false}: any);
-     * {@code invoice} and {@code product} are LIKE patterns, {@code partial} keeps orders sent in part (일부 발송), {@code receiptPending} paid ones whose 현금영수증 is not issued yet.
+     * {@code invoice} and {@code product} are LIKE patterns, {@code partial} keeps orders sent in part (일부 발송), {@code receiptPending} paid ones whose 현금영수증 is not issued yet, {@code returnsOpen} those with a 반품·교환·취소 request to handle.
      */
     @Query(value = """
             select o from ShopOrder o
@@ -48,6 +48,9 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
               and (:receiptPending = false or (o.cashReceipt is not null and o.cashReceiptIssuedAt is null
                    and o.status <> com.javaboard.shop.domain.OrderStatus.AWAITING_DEPOSIT
                    and o.status <> com.javaboard.shop.domain.OrderStatus.CANCELED))
+              and (:returnsOpen = false or exists (select r.id from ShopReturn r where r.orderId = o.id
+                   and r.status in (com.javaboard.shop.domain.ReturnStatus.REQUESTED,
+                   com.javaboard.shop.domain.ReturnStatus.PICKING_UP, com.javaboard.shop.domain.ReturnStatus.ARRIVED)))
             order by o.id desc""",
             countQuery = """
             select count(o) from ShopOrder o
@@ -63,10 +66,13 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
                    and exists (select i.id from ShopOrderItem i where i.orderId = o.id and i.install = false and i.shipmentId is null)))
               and (:receiptPending = false or (o.cashReceipt is not null and o.cashReceiptIssuedAt is null
                    and o.status <> com.javaboard.shop.domain.OrderStatus.AWAITING_DEPOSIT
-                   and o.status <> com.javaboard.shop.domain.OrderStatus.CANCELED))""")
+                   and o.status <> com.javaboard.shop.domain.OrderStatus.CANCELED))
+              and (:returnsOpen = false or exists (select r.id from ShopReturn r where r.orderId = o.id
+                   and r.status in (com.javaboard.shop.domain.ReturnStatus.REQUESTED,
+                   com.javaboard.shop.domain.ReturnStatus.PICKING_UP, com.javaboard.shop.domain.ReturnStatus.ARRIVED)))""")
     Page<ShopOrder> findForAdmin(OrderStatus status, Instant from, Instant until, String depositor, String recipient,
                                  String invoice, String carrier, String product, boolean partial, boolean receiptPending,
-                                 Pageable pageable);
+                                 boolean returnsOpen, Pageable pageable);
 
     /** How many orders are sent in part: 배송·설치 with a parcel and a product (not installed) still unsent. */
     @Query("""
