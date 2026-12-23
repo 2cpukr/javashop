@@ -233,6 +233,62 @@ class ShopReturnWebTest extends ShopWebTest {
         assertThat(policy.body()).contains("받은 날(배송 완료)부터 14일", "편도 4,000원", "서울시 반품로 1", "포장을 뜯으면 반품이 어려워요.");
     }
 
+    @Test
+    void returnsAskedOneByOneNeverGiveBackMoreThanWasPaid() throws Exception {
+        var admin = admin("shop-ret-admin-split");
+        var user = "shop-ret-split";
+        members().member(user, MEMBER_PASSWORD, "나눠반품");
+        var ram = products.save(new ShopProduct(ssd.getCategoryId(), "반품 램", "설명", 30_000, 3_000, 10));
+        post(user, "/shop/cart", Map.of("productId", ssd.getId().toString(), "quantity", "1"));
+        post(user, "/shop/cart", Map.of("productId", ram.getId().toString(), "quantity", "1"));
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        var coupon = sendJson("POST", "/api/admin/shop/coupons", admin, ADMIN_PASSWORD, """
+                {"source":"ZONE","name":"나눠 반품 쿠폰","kind":"ORDER","rate":false,"amount":60000,"roundUnit":1,
+                 "startsOn":"%s","endsOn":"%s","validDays":7}""".formatted(today.minusDays(1), today.plusDays(10)));
+        assertThat(coupon.statusCode()).as(coupon.body()).isEqualTo(201);
+        var couponId = JsonPath.<Integer>read(coupon.body(), "$.id").toString();
+        post(user, "/shop/coupons/" + couponId + "/take", Map.of());
+        var fields = orderFields(false);
+        fields.put("orderCoupon", couponId);
+        assertThat(post(user, "/shop/orders", fields).statusCode()).isEqualTo(302);
+        var order = orders.findByUserIdOrderByIdDesc(members().id(user)).getFirst();
+        assertThat(order.getDiscountTotal()).isEqualTo(60_000);
+        var orderId = order.getId();
+        advance(admin, orderId, "PAID");
+        var sent = sendJson("POST", "/api/admin/shop/orders/" + orderId + "/shipments", admin, ADMIN_PASSWORD,
+                "{\"carrierId\":" + cj.getId() + ",\"invoice\":\"SPLIT\",\"itemIds\":[" + item(orderId, ssd) + ","
+                        + item(orderId, ram) + "]}");
+        sendJson("POST", "/api/admin/shop/orders/" + orderId + "/shipments/" + JsonPath.<Integer>read(sent.body(), "$.id")
+                + "/delivered", admin, ADMIN_PASSWORD, "");
+
+        // 120,000 won of goods with 60,000 off: each product is worth half its price, together what was paid for them.
+        assertThat(page("/shop/orders/" + orderId + "/returns/new?kind=RETURN", user, MEMBER_PASSWORD).body())
+                .contains("data-amount=\"45000\"", "data-amount=\"15000\"");
+        assertThat(refundOf(orderId, ssd, user, admin, "{}")).isEqualTo(45_000);
+        post(user, "/shop/orders/" + orderId + "/returns", returnFields("RETURN", item(orderId, ram), "DEFECT"));
+        var last = returns.findByOrderIdOrderById(orderId).getLast();
+        var base = "/api/admin/shop/returns/" + last.getId();
+        sendJson("POST", base + "/accept", admin, ADMIN_PASSWORD, "{}");
+        sendJson("POST", base + "/arrived", admin, ADMIN_PASSWORD, "");
+        var left = order.getTotal() - 45_000;
+        var tooMuch = sendJson("POST", base + "/refund", admin, ADMIN_PASSWORD, "{\"amount\":" + (left + 1) + "}");
+        assertThat(tooMuch.statusCode()).isEqualTo(400);
+        assertThat(tooMuch.body()).contains("이미 환불한 금액을 빼고");
+        assertThat(sendJson("POST", base + "/refund", admin, ADMIN_PASSWORD, "{}").statusCode()).isEqualTo(204);
+        assertThat(returns.findById(last.getId()).orElseThrow().getRefundAmount()).isEqualTo(15_000);
+    }
+
+    /** Asks {@code product} back and refunds it; returns the refund. */
+    private long refundOf(Long orderId, ShopProduct product, String user, String admin, String decision) throws Exception {
+        post(user, "/shop/orders/" + orderId + "/returns", returnFields("RETURN", item(orderId, product), "DEFECT"));
+        var asked = returns.findByOrderIdOrderById(orderId).getLast();
+        var base = "/api/admin/shop/returns/" + asked.getId();
+        sendJson("POST", base + "/accept", admin, ADMIN_PASSWORD, "{}");
+        sendJson("POST", base + "/arrived", admin, ADMIN_PASSWORD, "");
+        assertThat(sendJson("POST", base + "/refund", admin, ADMIN_PASSWORD, decision).statusCode()).isEqualTo(204);
+        return returns.findById(asked.getId()).orElseThrow().getRefundAmount();
+    }
+
     private Map<String, String> returnFields(String kind, Long item, String reason) {
         var fields = new LinkedHashMap<String, String>();
         fields.put("kind", kind);
