@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Products for the shop's administrators: the list (hidden ones too), the edit page with photos and the description in
  * javaboard's web editor (checked like a post: only what the editor allows, HTML always written by the site), adding
- * and changing, each audited.
+ * and changing, each audited (a change with its old and new prices, {@link ShopPriceWatch}).
  */
 @Service
 @Transactional
@@ -39,11 +39,13 @@ public class ShopProductAdmin {
     private final EditorFeatures features;
     private final AuditRecorder audit;
     private final ShopProductOptions options;
+    private final ShopPriceWatch prices;
 
     public ShopProductAdmin(ShopProductRepository products, ShopCategoryRepository categories, ShopImages images,
                             RichDocuments documents, EditorFeatures features, AuditRecorder audit,
-                            ShopProductOptions options) {
+                            ShopProductOptions options, ShopPriceWatch prices) {
         this.options = options;
+        this.prices = prices;
         this.products = products;
         this.categories = categories;
         this.images = images;
@@ -82,12 +84,13 @@ public class ShopProductAdmin {
     public AdminProductView update(Long id, ProductRequest request) {
         var product = find(id);
         checkCategory(request.categoryId());
+        var before = prices.prices(product);
         product.change(request.categoryId(), request.name().strip(), product.getDescription(), request.price(),
                 request.shippingFeeOrZero(), request.stockOrZero());
         apply(product, request);
         options.save(product, request.optionsOrNone(), request.stockOrZero());
         describe(product, request);
-        audit.recordAdminAction(ShopAuditAction.SHOP_PRODUCT_UPDATE, String.valueOf(id));
+        audit.recordAdminAction(ShopAuditAction.SHOP_PRODUCT_UPDATE, String.valueOf(id), prices.changed(product, before));
         return AdminProductView.of(product);
     }
 
