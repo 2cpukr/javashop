@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditActionType;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.audit.AdminAuditLogRepository;
+import com.javaboard.repository.audit.TargetLastSeen;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.CurrentAdmin;
@@ -132,7 +133,7 @@ public class ShopPrivateViewLimit implements AppliedLimits {
                 continue;
             }
             // There is room again when all but most - 1 of them have left the period.
-            var frees = within.stream().map(AdminAuditLogRepository.TargetLastSeen::getLastSeen).sorted()
+            var frees = within.stream().map(TargetLastSeen::getLastSeen).sorted()
                     .skip(within.size() - period.most()).findFirst().orElse(now).plus(period.length());
             throw new Exceeded(admin, what, action.name() + ":" + period.key() + ":" + admin.getId(), period,
                     displayTime.formatMinutes(frees.plusSeconds(59)));
