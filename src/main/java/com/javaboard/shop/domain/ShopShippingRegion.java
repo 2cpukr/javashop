@@ -26,10 +26,10 @@ public class ShopShippingRegion {
     @Column(nullable = false, length = 50)
     private String name;
 
-    @Column(name = "zip_from", nullable = false, length = 5, columnDefinition = "CHAR(5)")
+    @Column(name = "zip_from", nullable = false, length = 5)
     private String zipFrom;
 
-    @Column(name = "zip_to", nullable = false, length = 5, columnDefinition = "CHAR(5)")
+    @Column(name = "zip_to", nullable = false, length = 5)
     private String zipTo;
 
     @Column(nullable = false)

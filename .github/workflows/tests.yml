@@ -1,4 +1,4 @@
-# Builds javashop together with javaboard (main) and runs its tests (H2), on every pull request, on main and once a
+# Builds javashop together with javaboard (main) and runs its tests (H2, and the migrations on PostgreSQL), on every pull request, on main and once a
 # day: javaboard is not pinned, so the daily run shows a core change that breaks the shop.
 name: Tests
 
@@ -21,6 +21,22 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      # For ShopPostgresMigrationTest; the database lives only in this job.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: app_db
+          POSTGRES_USER: ci
+          # Only for this throwaway database inside the job; not a secret.
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d app_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,4 +53,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build with javaboard and test
         working-directory: javashop
+        env:
+          JAVABOARD_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/app_db
+          JAVABOARD_PG_TEST_USERNAME: ci
+          JAVABOARD_PG_TEST_PASSWORD: ci-only
         run: ./gradlew build
