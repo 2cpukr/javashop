@@ -295,30 +295,20 @@ public class ShopOrder {
         if (maskedAt != null) {
             return false;
         }
-        recipientName = maskName(recipientName);
+        recipientName = NameMask.middle(recipientName);
         phone = "";
         postcode = "";
         address1 = "";
         address2 = null;
         installRequest = null;
         if (depositorName != null) {
-            depositorName = maskName(depositorName);
+            depositorName = NameMask.middle(depositorName);
         }
         if (cashReceiptIssuedAt != null || status == OrderStatus.CANCELED) {
             cashReceiptNumber = null;
         }
         maskedAt = Instant.now();
         return true;
-    }
-
-    static String maskName(String name) {
-        if (name == null || name.length() < 2) {
-            return "*";
-        }
-        if (name.length() == 2) {
-            return name.charAt(0) + "*";
-        }
-        return name.charAt(0) + "*".repeat(name.length() - 2) + name.charAt(name.length() - 1);
     }
 
     public Instant getClosedAt() { return closedAt; }

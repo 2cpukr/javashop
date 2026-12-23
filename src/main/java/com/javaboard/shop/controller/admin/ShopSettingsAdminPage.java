@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
  * 쇼핑몰 설정: the shop's name, the bank account for transfers, the days to pay, free shipping, the sign-up coupon and
  * the regions with an extra shipping fee (kept apart from site settings).
  */
-@AdminMenu(value = ShopAdminMenus.SETTINGS, label = "쇼핑몰 설정", group = ShopAdminMenus.GROUP, order = 5,
+@AdminMenu(value = ShopAdminMenus.SETTINGS, label = "쇼핑몰 설정", group = ShopAdminMenus.GROUP, order = 6,
         icon = ShopAdminMenus.SETTINGS_ICON)
 @AdminPage
 public class ShopSettingsAdminPage {

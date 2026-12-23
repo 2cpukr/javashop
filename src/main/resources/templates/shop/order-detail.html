@@ -75,6 +75,35 @@
         </p>
         <p th:if="${order.cashReceipt != null}" class="shop-muted"
            th:text="'현금영수증: ' + ${order.cashReceipt.label()} + ' · ' + (${order.cashReceiptIssuedAt != null} ? '발행함' : '입금 확인 뒤 발행')">현금영수증</p>
+        <!--/* Reviews of the received products: write one, or change what was written. */-->
+        <div class="shop-btns" id="reviews" th:unless="${reviewable.isEmpty()}">
+            <a th:each="item : ${reviewable}" class="shop-btn" th:href="@{/shop/orders/{id}(id=${order.id},review=${item.itemId()})} + '#review'"
+               th:text="${item.name()} + (${item.written()} ? ' 후기 고치기' : ' 후기 쓰기')">상품 후기 쓰기</a>
+        </div>
+        <p th:if="${reviewSaved}" class="shop-muted" role="status">후기를 올렸어요. 고마워요!</p>
+    </section>
+    <section class="shop-box" id="review" th:if="${reviewing != null}" th:with="rating=${reviewRating ?: reviewing.rating()}">
+        <h2 th:text="'후기 쓰기 · ' + ${reviewing.name()}">후기 쓰기</h2>
+        <p th:if="${reviewError != null}" class="shop-error" role="alert" th:text="${reviewError}">오류</p>
+        <form th:action="@{/shop/orders/{id}/items/{item}/review(id=${order.id},item=${reviewing.itemId()})}" method="post">
+            <fieldset class="shop-star-pick">
+                <legend class="shop-hidden-label">별점</legend>
+                <th:block th:each="star : ${#numbers.sequence(5, 1, -1)}">
+                    <input type="radio" name="rating" th:id="|star-${star}|" th:value="${star}" th:checked="${rating == star}" required>
+                    <label th:for="|star-${star}|" th:title="|별 ${star}개|"><span class="shop-hidden-label" th:text="|별 ${star}개|">별</span>★</label>
+                </th:block>
+            </fieldset>
+            <label class="shop-field stack"><span>후기 *</span>
+                <textarea name="content" rows="4" maxlength="1000" required th:text="${reviewText ?: reviewing.content()}"></textarea></label>
+            <p class="shop-muted">닉네임은 가운데를 가려서 보여요(김*매). 사진은 넣지 않아요. 고치거나 지울 수 있어요.</p>
+            <div class="shop-btns">
+                <button type="submit" class="shop-btn primary" th:text="${reviewing.written()} ? '후기 고치기' : '후기 올리기'">후기 올리기</button>
+            </div>
+        </form>
+        <form th:if="${reviewing.written()}" th:action="@{/shop/orders/{id}/reviews/{review}/delete(id=${order.id},review=${reviewing.reviewId()})}"
+              method="post" class="shop-btns">
+            <button type="submit" class="shop-btn">후기 지우기</button>
+        </form>
     </section>
     <!--/* 반품·교환 (received products within the shop's days) and 취소 요청 (paid, not sent yet), and the requests so far. */-->
     <section class="shop-box" id="returns" th:if="${returns.returnable() or returns.cancelable() or !returns.requests().isEmpty()}">
