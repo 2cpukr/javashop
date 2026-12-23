@@ -67,13 +67,21 @@ public class ShopPayController {
         }
     }
 
-    /** Toss sends the member here when the payment did not go through (canceled in the window, card refused...). */
+    /**
+     * Toss sends the member here when the payment did not go through (canceled in the window, card refused...). The
+     * page says why in the shop's own words by Toss's {@code code}: the {@code message} in the address could be
+     * anyone's, such as another account to pay to.
+     */
     @GetMapping(FAIL)
-    public String fail(@RequestParam(required = false) String message, @RequestParam(required = false) String orderId,
+    public String fail(@RequestParam(required = false) String code, @RequestParam(required = false) String orderId,
                        Authentication authentication, Model model) {
-        var text = message == null || message.isBlank() ? "결제를 끝내지 않았어요." : message.strip();
-        return failed(model, text.length() > 200 ? text.substring(0, 200) : text,
-                cards.orderOf(ShopMember.id(authentication), orderId).orElse(null));
+        var text = switch (code == null ? "" : code) {
+            case "PAY_PROCESS_CANCELED", "USER_CANCEL" -> "결제를 취소했어요.";
+            case "PAY_PROCESS_ABORTED" -> "결제가 중간에 멈췄어요. 다시 해 주세요.";
+            case "REJECT_CARD_COMPANY" -> "카드사에서 거절했어요. 카드 정보와 한도를 확인하거나 다른 카드로 해 주세요.";
+            default -> "결제를 끝내지 못했어요.";
+        };
+        return failed(model, text, cards.orderOf(ShopMember.id(authentication), orderId).orElse(null));
     }
 
     private static String failed(Model model, String message, Long orderId) {
