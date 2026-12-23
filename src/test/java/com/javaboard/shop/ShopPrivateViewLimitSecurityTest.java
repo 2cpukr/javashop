@@ -115,8 +115,8 @@ class ShopPrivateViewLimitSecurityTest extends ShopWebTest {
     private void seen(String admin, String action, int count, Duration ago) {
         var at = LocalDateTime.ofInstant(Instant.now().minus(ago), storageTimeZone.zone());
         for (int n = 1; n <= count; n++) {
-            jdbcTemplate.update("INSERT INTO admin_audit_logs (user_id, action, target_type, target_id, created_at) "
-                    + "VALUES (?, ?, 'SHOP_ORDER', ?, ?)", members().id(admin), action, "-" + n, at);
+            jdbcTemplate.update("INSERT INTO admin_audit_logs (user_id, action, http_method, path, target_type, "
+                    + "target_id, created_at) VALUES (?, ?, 'POST', '/api/admin/shop', 'SHOP_ORDER', ?, ?)", members().id(admin), action, "-" + n, at);
         }
     }
 
