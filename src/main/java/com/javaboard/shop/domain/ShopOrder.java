@@ -302,7 +302,7 @@ public class ShopOrder {
         address2 = null;
         installRequest = null;
         if (depositorName != null) {
-            depositorName = maskName(depositorName);
+            depositorName = NameMask.middle(depositorName);
         }
         if (cashReceiptIssuedAt != null || status == OrderStatus.CANCELED) {
             cashReceiptNumber = null;
