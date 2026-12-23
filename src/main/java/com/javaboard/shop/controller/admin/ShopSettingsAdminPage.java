@@ -4,6 +4,7 @@ import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.shop.service.ShopSettingsAdmin;
 import com.javaboard.shop.service.ShopCarriers;
+import com.javaboard.shop.service.ShopFooter;
 import com.javaboard.shop.service.ShopShippingRegions;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
@@ -21,8 +22,11 @@ public class ShopSettingsAdminPage {
     private final ShopSettingsAdmin settings;
     private final ShopShippingRegions regions;
     private final ShopCarriers carriers;
+    private final ShopFooter footer;
 
-    public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions, ShopCarriers carriers) {
+    public ShopSettingsAdminPage(ShopSettingsAdmin settings, ShopShippingRegions regions, ShopCarriers carriers,
+                                 ShopFooter footer) {
+        this.footer = footer;
         this.settings = settings;
         this.regions = regions;
         this.carriers = carriers;
@@ -33,6 +37,7 @@ public class ShopSettingsAdminPage {
         model.addAttribute("settings", settings.current());
         model.addAttribute("regions", regions.list());
         model.addAttribute("carriers", carriers.list());
+        model.addAttribute("footer", footer.current());
         return "admin/shop/settings";
     }
 }

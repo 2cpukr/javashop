@@ -41,9 +41,10 @@ public class ShopCatalog {
         return categories.findItems();
     }
 
-    /** One page (from 0) of visible products, newest first; {@code query} matches part of the name, any case. */
-    public Page<ProductCard> products(Long categoryId, String query, int page) {
-        return products.findCards(categoryId, namePattern(query), PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+    /** One page (from 0) of visible products in that order; {@code query} matches part of the name, any case. */
+    public Page<ProductCard> products(Long categoryId, String query, int page, ProductSort sort) {
+        return products.findCards(categoryId, namePattern(query),
+                PageRequest.of(Math.max(page, 0), PAGE_SIZE, sort.sort()));
     }
 
     public Optional<ProductDetail> product(Long id) {

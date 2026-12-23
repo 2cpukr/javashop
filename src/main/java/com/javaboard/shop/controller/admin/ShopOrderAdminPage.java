@@ -27,6 +27,7 @@ public class ShopOrderAdminPage {
 
     /** The 일부 발송 tab's status value. */
     static final String PARTIAL = "PARTIAL";
+    static final String RECEIPT = "RECEIPT";
 
     /** What the search box looks in. */
     static final Map<String, String> FIELDS = new LinkedHashMap<>();
@@ -54,20 +55,24 @@ public class ShopOrderAdminPage {
                          @RequestParam(required = false) String q, @RequestParam(required = false) String carrier,
                          @RequestParam(defaultValue = "1") int page, Model model) {
         var partial = PARTIAL.equals(status);
+        var receipt = RECEIPT.equals(status);
         var selected = Arrays.stream(OrderStatus.values()).filter(value -> value.name().equals(status)).findFirst()
                 .orElse(null);
-        var filter = new OrderFilter(selected, partial, from, to, FIELDS.containsKey(field) ? field : null, q, carrier);
+        var filter = new OrderFilter(selected, partial, receipt, from, to, FIELDS.containsKey(field) ? field : null, q, carrier);
         AdminListPage.show(model, "orders", page, number -> orders.list(filter, timeZone.zone(), number));
         model.addAttribute("statuses", OrderStatus.values());
         model.addAttribute("counts", orders.counts());
         model.addAttribute("partialCount", orders.partialCount());
         model.addAttribute("status", selected);
         model.addAttribute("partial", partial);
+        model.addAttribute("receiptTab", receipt);
+        model.addAttribute("receiptCount", orders.receiptPendingCount());
         model.addAttribute("filter", filter);
         model.addAttribute("fields", FIELDS);
         model.addAttribute("carriers", carriers.list());
         model.addAttribute("listUrl", UriComponentsBuilder.fromPath("/admin/" + ShopAdminMenus.ORDERS)
-                .queryParamIfPresent("status", Optional.ofNullable(partial ? PARTIAL : selected == null ? null : selected.name()))
+                .queryParamIfPresent("status", Optional.ofNullable(partial ? PARTIAL : receipt ? RECEIPT
+                        : selected == null ? null : selected.name()))
                 .queryParamIfPresent("from", Optional.ofNullable(from))
                 .queryParamIfPresent("to", Optional.ofNullable(to))
                 .queryParamIfPresent("field", Optional.ofNullable(filter.q()).map(text -> filter.field()))

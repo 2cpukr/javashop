@@ -4,12 +4,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** An order as the app reads it. */
+/**
+ * An order as the app reads it; {@code cashReceipt} is the 현금영수증 asked for (CashReceipt name, null: none) and
+ * {@code cashReceiptIssued} whether the shop issued it.
+ */
 public record OrderResponse(Long id, String status, String statusLabel, String title, Instant createdAt, long goodsTotal,
                             long installTotal, long shippingTotal, long extraShipping,
                             String extraShippingRegion, long discountTotal, long total, Instant depositDueAt, String depositorName,
                             String recipientName, String phone, String postcode, String address1, String address2,
-                            LocalDate installDate, String installRequest, boolean cancelable, List<Line> items) {
+                            LocalDate installDate, String installRequest, boolean cancelable, List<Line> items,
+                            String cashReceipt, boolean cashReceiptIssued) {
 
     public record Line(Long productId, String name, long unitPrice, boolean install, long installFee, int quantity) {
     }
@@ -22,6 +26,7 @@ public record OrderResponse(Long id, String status, String statusLabel, String t
                 order.getPhone(), order.getPostcode(), order.getAddress1(), order.getAddress2(), order.getInstallDate(),
                 order.getInstallRequest(), order.cancelable(),
                 view.items().stream().map(item -> new Line(item.getProductId(), item.getProductName(), item.getUnitPrice(),
-                        item.isInstall(), item.getInstallFee(), item.getQuantity())).toList());
+                        item.isInstall(), item.getInstallFee(), item.getQuantity())).toList(),
+                order.getCashReceipt() == null ? null : order.getCashReceipt().name(), order.getCashReceiptIssuedAt() != null);
     }
 }

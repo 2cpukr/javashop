@@ -7,10 +7,11 @@
     <article class="shop-detail">
         <div class="shop-gallery">
             <div th:if="${product.photos().isEmpty()}" class="shop-photo" aria-hidden="true"></div>
-            <img th:unless="${product.photos().isEmpty()}" class="shop-photo" th:src="@{${product.photos()[0]}}" th:alt="${product.name()}">
+            <a th:unless="${product.photos().isEmpty()}" id="shop-big-photo" th:href="@{${product.photos()[0]}}" target="_blank"
+               rel="noopener" aria-label="원본 사진 새 탭으로 보기"><img class="shop-photo" th:src="@{${product.photos()[0]}}" th:alt="${product.name()}"></a>
             <ul th:if="${product.photos().size() > 1}" class="shop-thumbs">
-                <li th:each="photo, at : ${product.photos()}"><a th:href="@{${photo}}" target="_blank" rel="noopener"
-                        th:aria-label="|사진 ${at.count} 크게 보기|"><img th:src="@{${photo}}" alt=""></a></li>
+                <li th:each="photo, at : ${product.photos()}"><a th:href="@{${photo}}" th:classappend="${at.first} ? 'on'"
+                        th:aria-current="${at.first} ? 'true' : null" th:aria-label="|사진 ${at.count} 보기|"><img th:src="@{${photo}}" alt=""></a></li>
             </ul>
         </div>
         <div>
@@ -20,7 +21,8 @@
                 <div><dt>배송비</dt><dd th:text="${product.shippingFee() == 0} ? '무료' : ${#numbers.formatInteger(product.shippingFee(), 1, 'COMMA')} + '원'">무료</dd></div>
                 <div><dt>재고</dt><dd th:text="${product.soldOut()} ? '품절' : ${product.stock()} + '개'">0개</dd></div>
             </dl>
-            <form th:action="@{/shop/cart}" method="post" th:unless="${product.soldOut()}">
+            <form th:action="@{/shop/cart}" method="post" th:unless="${product.soldOut()}" id="shop-add"
+                  th:attr="data-guest=@{/shop/guest-cart},data-member=@{/shop/cart}">
                 <input type="hidden" name="productId" th:value="${product.id()}">
                 <fieldset class="shop-options">
                     <legend class="shop-muted">받는 방법</legend>

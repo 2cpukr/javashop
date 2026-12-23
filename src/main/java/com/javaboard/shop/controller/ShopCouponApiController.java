@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -52,19 +53,22 @@ public class ShopCouponApiController {
 
     /** The coupons each slot of the order form can take, with what each takes off there alone. */
     @GetMapping("/order-coupons")
-    public CouponPricing.Options orderCoupons(Authentication authentication) {
+    public CouponPricing.Options orderCoupons(@RequestParam(required = false) List<Long> lines,
+                                              Authentication authentication) {
         var userId = ShopMember.id(authentication);
-        return pricing.options(userId, cart.lines(userId));
+        return pricing.options(userId, cart.lines(userId, lines == null ? List.of() : lines));
     }
 
     /** The order's totals for a postcode and chosen coupons; nothing is saved. */
     @PostMapping("/order-price")
     public PricePreview price(@RequestBody PriceRequest request, Authentication authentication) {
         var userId = ShopMember.id(authentication);
-        return pricing.preview(userId, cart.lines(userId), request.postcode(),
+        return pricing.preview(userId, cart.lines(userId, request.lines() == null ? List.of() : request.lines()),
+                request.postcode(),
                 request.coupons() == null ? CouponChoice.NONE : request.coupons());
     }
 
-    public record PriceRequest(String postcode, CouponChoice coupons) {
+    /** The postcode, the chosen coupons and the cart lines ordered (none: the whole cart). */
+    public record PriceRequest(String postcode, CouponChoice coupons, List<Long> lines) {
     }
 }

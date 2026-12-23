@@ -62,7 +62,7 @@ public class ShopOrderAdmin {
         var until = filter.to() == null ? null : filter.to().plusDays(1).atStartOfDay(zone).toInstant();
         var found = orders.findForAdmin(filter.status(), from, until, filter.search("depositor"),
                 filter.search("recipient"), filter.like("invoice"), filter.carrier(), filter.like("product"),
-                filter.partial(), PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE));
+                filter.partial(), filter.receiptPending(), PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE));
         if (found.isEmpty()) {
             return found.map(order -> new AdminOrderRow(new OrderView(order, List.of()), null));
         }
@@ -82,6 +82,12 @@ public class ShopOrderAdmin {
     @Transactional(readOnly = true)
     public long partialCount() {
         return orders.countPartial();
+    }
+
+    /** How many paid orders wait for their 현금영수증. */
+    @Transactional(readOnly = true)
+    public long receiptPendingCount() {
+        return orders.countReceiptPending();
     }
 
     /** How many orders each status has, for the tabs. */
@@ -112,6 +118,19 @@ public class ShopOrderAdmin {
         }
         events.byAdmin(orderId, OrderEventKind.STATUS, next.name());
         audit.recordAdminAction(ShopAuditAction.SHOP_ORDER_STATUS, String.valueOf(orderId), "status=" + next.name());
+    }
+
+    /** Records that the 현금영수증 the member asked for was issued (at 홈택스, by hand) once the deposit came. */
+    public void cashReceiptIssued(Long orderId) {
+        var order = orders.lockById(orderId).orElseThrow(ShopOrderAdmin::notFound);
+        if (order.getStatus() == OrderStatus.AWAITING_DEPOSIT || order.getStatus() == OrderStatus.CANCELED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "입금이 확인된 주문만 현금영수증을 발행할 수 있습니다.");
+        }
+        if (!order.markCashReceiptIssued()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "현금영수증을 신청하지 않았거나 이미 발행한 주문입니다.");
+        }
+        events.byAdmin(orderId, OrderEventKind.CASH_RECEIPT, null);
+        audit.recordAdminAction(ShopAuditAction.SHOP_CASH_RECEIPT_ISSUED, String.valueOf(orderId));
     }
 
     /** Cancels the order and puts the stock back; a paid order is refunded by hand. */

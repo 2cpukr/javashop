@@ -1,5 +1,7 @@
 package com.javaboard.shop.dto;
 
+import java.time.Instant;
+
 import com.javaboard.shop.domain.ShopOrder;
 import com.javaboard.shop.domain.ShopOrderItem;
 import java.time.LocalDate;
@@ -14,7 +16,8 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                              String installRequest, long goodsTotal, long installTotal, long shippingTotal,
                              long extraShipping, String extraShippingRegion, long discountTotal, long total,
                              List<Line> items, boolean deliverable, boolean installation, Delivery delivery,
-                             List<OrderEventLine> history) {
+                             List<OrderEventLine> history, String cashReceipt, String cashReceiptNumber,
+                             Instant cashReceiptIssuedAt) {
 
     /** A product of the order; {@code unsent}: no parcel yet and not installed (the 발송 추가 dialog offers it). */
     public record Line(Long id, String productName, long price, boolean install, long installFee, int quantity,
@@ -30,6 +33,8 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                 order.getExtraShippingRegion(), order.getDiscountTotal(), order.getTotal(),
                 items.stream().map(item -> new Line(item.getId(), item.getProductName(), item.getUnitPrice(),
                         item.isInstall(), item.getInstallFee(), item.getQuantity(), item.getShipmentId(), item.unsent()))
-                        .toList(), order.deliverable(), order.hasInstallation(), delivery, history);
+                        .toList(), order.deliverable(), order.hasInstallation(), delivery, history,
+                order.getCashReceipt() == null ? null : order.getCashReceipt().label(), order.getCashReceiptNumber(),
+                order.getCashReceiptIssuedAt());
     }
 }

@@ -1,6 +1,7 @@
 package com.javaboard.shop.controller;
 
 import com.javaboard.shop.dto.CategoryItem;
+import com.javaboard.shop.service.ProductSort;
 import com.javaboard.shop.service.ShopCatalog;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -29,14 +30,19 @@ public class ShopPageController {
 
     @GetMapping(HOME)
     public String list(@RequestParam(required = false) Long category, @RequestParam(required = false) String q,
-                       @RequestParam(defaultValue = "0") int page, Model model) {
+                       @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) String sort,
+                       Model model) {
         @SuppressWarnings("unchecked")
         var categories = (List<CategoryItem>) model.getAttribute("categories");
         model.addAttribute("category", category);
         model.addAttribute("categoryName", categories.stream().filter(item -> item.id().equals(category))
                 .map(CategoryItem::name).findFirst().orElse("전체"));
         model.addAttribute("q", q);
-        model.addAttribute("products", catalog.products(category, q, page));
+        var order = ProductSort.of(sort);
+        model.addAttribute("sort", order == ProductSort.NEW ? null : order.key());
+        model.addAttribute("sorts", ProductSort.values());
+        model.addAttribute("sortNow", order);
+        model.addAttribute("products", catalog.products(category, q, page, order));
         return "shop/list";
     }
 

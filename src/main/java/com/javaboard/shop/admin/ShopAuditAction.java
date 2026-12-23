@@ -33,7 +33,8 @@ public enum ShopAuditAction implements AuditActionType {
     SHOP_CARRIER_CREATE(AuditLogKind.ADMIN, "POST", "/api/admin/shop/carriers", "SHOP_CARRIER"),
     SHOP_CARRIER_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
     SHOP_CARRIER_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/carriers/{id}/place", "SHOP_CARRIER"),
-    SHOP_CARRIER_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER");
+    SHOP_CARRIER_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
+    SHOP_CASH_RECEIPT_ISSUED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cash-receipt", "SHOP_ORDER");
 
     private final AuditLogKind kind;
     private final String httpMethod;

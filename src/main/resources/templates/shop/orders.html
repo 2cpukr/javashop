@@ -12,6 +12,9 @@
                 <div class="shop-muted" th:text="${@displayTime.formatDate(view.order().createdAt)} + ' · 주문 번호 ' + ${view.order().id}">날짜</div>
                 <a th:href="@{/shop/orders/{id}(id=${view.order().id})}" th:text="${view.title()}">상품</a>
                 <div><b th:text="${#numbers.formatInteger(view.order().total, 1, 'COMMA')} + '원'">0원</b></div>
+                <div th:if="${view.order().cancelable()}" class="shop-warn"
+                     th:text="'입금 기한 ' + ${@displayTime.formatMinutes(view.order().depositDueAt)} + '까지'
+                              + (${#strings.isEmpty(bankAccount)} ? '' : ' · ' + ${bankAccount})">입금 기한</div>
             </div>
             <div class="shop-line-end"><span class="shop-status" th:classappend="${view.order().status.name()}" th:text="${view.order().status.label()}">상태</span></div>
         </li>

@@ -6,9 +6,16 @@
 <main class="shop-in shop-main">
     <div class="shop-heading"><h1>장바구니</h1></div>
     <p th:if="${lines.empty}" class="shop-empty">장바구니가 비어 있습니다. <a th:href="@{/shop}">상품 보러 가기</a></p>
+    <!--/* The chosen lines go to the order form (GET /shop/order?lines=…); site-ui/shop/shop.js prices them as they
+           change through the hidden #cart-price form (its CSRF token). */-->
+    <form id="cart-pick" th:action="@{/shop/order}" method="get" th:unless="${lines.empty}"></form>
+    <form id="cart-price" th:action="@{/shop/order/price}" method="post" hidden th:unless="${lines.empty}"></form>
+    <p class="shop-pick" th:unless="${lines.empty}"><label class="shop-check"><input type="checkbox" id="cart-all" checked>모두 고르기 (<span id="cart-chosen" th:text="|${lines.size()}/${lines.size()}|">1/1</span>)</label></p>
     <div class="shop-two" th:unless="${lines.empty}">
         <ul class="shop-lines">
             <li th:each="line : ${lines}" class="shop-line" th:classappend="${!line.orderable()} ? 'blocked'">
+                <label class="shop-pick-one"><input type="checkbox" name="lines" form="cart-pick" th:value="${line.id()}" th:checked="${line.orderable()}"
+                        th:aria-label="|${line.name()} 고르기|"></label>
                 <img th:if="${line.photo()}" class="shop-photo small" th:src="@{${line.photo()}}" alt="">
                 <div th:unless="${line.photo()}" class="shop-photo small" aria-hidden="true"></div>
                 <div class="shop-line-body">
@@ -31,9 +38,12 @@
         <aside th:replace="~{shop/fragments :: totals(${totals})}"></aside>
     </div>
     <div class="shop-two-end" th:unless="${lines.empty}">
-        <a th:if="${orderable}" class="shop-btn primary" th:href="@{/shop/order}">주문하기</a>
-        <p th:unless="${orderable}" class="shop-warn">주문할 수 없는 상품을 빼면 주문할 수 있습니다.</p>
+        <a class="shop-btn" th:href="@{/shop/order}" th:if="${orderable}">모두 주문</a>
+        <button type="submit" form="cart-pick" class="shop-btn primary" id="cart-order-chosen"
+                th:text="|고른 상품 주문 (${lines.size()})|">고른 상품 주문</button>
+        <p th:unless="${orderable}" class="shop-warn">주문할 수 없는 상품은 빼고 골라 주문해 주세요.</p>
     </div>
+    <p class="shop-muted" th:unless="${lines.empty}">주문하지 않은 상품은 장바구니에 그대로 남아요. 상품 화면의 "바로 구매"는 그 상품만 주문해요.</p>
 </main>
 <footer th:replace="~{shop/fragments :: footer}"></footer>
 </body>

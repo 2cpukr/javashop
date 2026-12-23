@@ -47,6 +47,31 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
 .shop-desc p{white-space:pre-wrap;line-height:1.8;color:#374151;margin:0}
 .shop-foot{border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;padding:16px 0 28px}
 .shop-foot a{color:#336699}
+.shop-order-lines{list-style:none;margin:0;padding:0}
+.shop-order-lines li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.shop-sort{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
+.shop-sort a{padding:4px 10px;border-radius:14px;font-size:13px;color:#374151;text-decoration:none;border:1px solid #e5e7eb;background:#fff}
+.shop-sort a.on{background:#336699;border-color:#336699;color:#fff;font-weight:700}
+.shop-thumbs a{display:block;border-radius:8px;border:2px solid transparent}
+.shop-thumbs a.on{border-color:#336699}
+.shop-postcode{display:flex;gap:8px;align-items:flex-end}
+.shop-postcode .shop-field{flex:1}
+.shop-postcode .shop-btn{flex:0 0 auto;margin-bottom:8px}
+.shop-receipt{border:0;padding:0;margin:12px 0 0}
+.shop-receipt legend{font-weight:700;font-size:14px;margin-bottom:4px}
+.shop-receipt .shop-check{display:inline-flex;margin-right:14px}
+.shop-pick{margin:0 0 8px}
+.shop-pick-one{display:flex;align-items:center}
+.shop-pick-one input,.shop-pick input{width:18px;height:18px}
+.shop-two-end{gap:8px;flex-wrap:wrap;align-items:center}
+.shop-two-end .shop-warn{flex-basis:100%;text-align:right}
+.shop-note.shop-deposit{background:#fffbeb;color:#92400e;margin:8px 0 0}
+.shop-deposit a{color:#92400e;font-weight:700}
+.shop-foot p{margin:4px 0}
+.shop-foot-top{font-weight:700;color:#374151}
+.shop-foot-links{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:6px 0;padding:0}
+.shop-foot .bold{font-weight:700}
+.shop-foot-end{margin-top:10px}
 @media (max-width:768px){
   .shop-bar{flex-wrap:wrap;gap:10px;padding-top:10px;padding-bottom:10px}
   .shop-search{order:3;flex-basis:100%}

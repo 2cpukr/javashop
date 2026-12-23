@@ -1,5 +1,8 @@
 package com.javaboard.shop.controller;
 
+import com.javaboard.shop.domain.CashReceipt;
+import jakarta.servlet.http.HttpServletResponse;
+
 import com.javaboard.exception.BusinessException;
 import com.javaboard.shop.domain.Recipient;
 import com.javaboard.shop.dto.CartLine;
@@ -49,13 +52,15 @@ public class ShopOrderController {
         this.pricing = pricing;
     }
 
+    /** The order form of the chosen cart lines ({@code lines}; none: the whole cart). */
     @GetMapping("/shop/order")
-    public String form(Authentication authentication, Model model) {
+    public String form(@RequestParam(required = false) List<Long> lines, Authentication authentication,
+                       HttpServletResponse response, Model model) {
         var userId = ShopMember.id(authentication);
         var saved = orders.savedAddress(userId).orElse(new Recipient("", "", "", "", ""));
         var request = new OrderRequest(saved.name(), saved.phone(), saved.postcode(), saved.address1(), saved.address2(),
-                null, null, saved.name(), true, false, CouponChoice.NONE);
-        return showForm(userId, request, null, model);
+                null, null, saved.name(), true, false, CouponChoice.NONE, lines, null, null);
+        return showForm(userId, request, null, response, model);
     }
 
     @PostMapping("/shop/orders")
@@ -71,16 +76,20 @@ public class ShopOrderController {
                         @RequestParam(required = false) Long orderCoupon,
                         @RequestParam(required = false) Long shippingCoupon,
                         @RequestParam(required = false) Long installCoupon,
-                        Authentication authentication, Model model) {
+                        @RequestParam(required = false) List<Long> lines,
+                        @RequestParam(required = false) String cashReceipt,
+                        @RequestParam(required = false) String cashReceiptNumber,
+                        Authentication authentication, HttpServletResponse response, Model model) {
         var userId = ShopMember.id(authentication);
         var request = new OrderRequest(name, phone, postcode, address1, address2, installDate, installRequest,
                 depositorName, keepAddress, agree,
-                CouponChoice.ofForm(lineCoupon, orderCoupon, shippingCoupon, installCoupon));
+                CouponChoice.ofForm(lineCoupon, orderCoupon, shippingCoupon, installCoupon), lines, cashReceipt,
+                cashReceiptNumber);
         try {
             var order = orders.place(userId, request);
             return "redirect:/shop/orders/" + order.getId() + "?placed";
         } catch (BusinessException refused) {
-            return showForm(userId, request, refused.getMessage(), model);
+            return showForm(userId, request, refused.getMessage(), response, model);
         }
     }
 
@@ -91,9 +100,10 @@ public class ShopOrderController {
                               @RequestParam(required = false) List<String> lineCoupon,
                               @RequestParam(required = false) Long orderCoupon,
                               @RequestParam(required = false) Long shippingCoupon,
-                              @RequestParam(required = false) Long installCoupon, Authentication authentication) {
+                              @RequestParam(required = false) Long installCoupon,
+                              @RequestParam(required = false) List<Long> lines, Authentication authentication) {
         var userId = ShopMember.id(authentication);
-        return pricing.preview(userId, cart.lines(userId), postcode,
+        return pricing.preview(userId, cart.lines(userId, lines == null ? List.of() : lines), postcode,
                 CouponChoice.ofForm(lineCoupon, orderCoupon, shippingCoupon, installCoupon));
     }
 
@@ -121,11 +131,15 @@ public class ShopOrderController {
         return "redirect:/shop/orders/" + id;
     }
 
-    private String showForm(Long userId, OrderRequest request, String error, Model model) {
-        var lines = cart.lines(userId);
+    private String showForm(Long userId, OrderRequest request, String error, HttpServletResponse response,
+                            Model model) {
+        var lines = cart.lines(userId, request.lines());
         if (lines.isEmpty()) {
             return "redirect:/shop/cart";
         }
+        PostcodeSearch.allow(response);
+        model.addAttribute("chosenLines", request.lines());
+        model.addAttribute("receipts", CashReceipt.values());
         model.addAttribute("lines", lines);
         var priced = priceOrNot(userId, lines, request);
         model.addAttribute("totals", priced);

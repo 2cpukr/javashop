@@ -13,14 +13,13 @@ import java.util.Optional;
 
 public interface ShopProductRepository extends JpaRepository<ShopProduct, Long> {
 
-    /** Visible products, newest first, of one category ({@code null} = all) whose name has the words ({@code null} = any). */
+    /** Visible products in the page's sort (ShopCatalog.Sort) of one category ({@code null} = all) whose name has the words ({@code null} = any). */
     @Query(value = """
             select new com.javaboard.shop.dto.ProductCard(p.id, p.categoryId, p.name, p.price, p.shippingFee, p.stock,
                 p.installAvailable, p.coverImage, true)
             from ShopProduct p
             where p.visible = true and (:categoryId is null or p.categoryId = :categoryId)
-              and (:name is null or lower(p.name) like :name escape '\\')
-            order by p.id desc""",
+              and (:name is null or lower(p.name) like :name escape '\\')""",
             countQuery = """
             select count(p) from ShopProduct p
             where p.visible = true and (:categoryId is null or p.categoryId = :categoryId)
@@ -45,8 +44,7 @@ public interface ShopProductRepository extends JpaRepository<ShopProduct, Long> 
                 p.installAvailable, p.installFee, p.visible)
             from ShopProduct p
             where (:categoryId is null or p.categoryId = :categoryId)
-              and (:name is null or lower(p.name) like :name escape '\\')
-            order by p.id desc""",
+              and (:name is null or lower(p.name) like :name escape '\\')""",
             countQuery = """
             select count(p) from ShopProduct p
             where (:categoryId is null or p.categoryId = :categoryId)

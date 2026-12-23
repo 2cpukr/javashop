@@ -3,6 +3,7 @@ package com.javaboard.shop.controller;
 import com.javaboard.shop.dto.CategoryItem;
 import com.javaboard.shop.dto.ProductCard;
 import com.javaboard.shop.dto.ProductDetail;
+import com.javaboard.shop.service.ProductSort;
 import com.javaboard.shop.service.ShopCatalog;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +39,9 @@ public class ShopCatalogApiController {
 
     @GetMapping("/products")
     public ProductPage products(@RequestParam(required = false) Long category, @RequestParam(required = false) String q,
-                                @RequestParam(defaultValue = "1") int page) {
-        var products = catalog.products(category, q, page - 1);
+                                @RequestParam(defaultValue = "1") int page,
+                                @RequestParam(required = false) String sort) {
+        var products = catalog.products(category, q, page - 1, ProductSort.of(sort));
         return new ProductPage(products.getContent(), products.getTotalElements(), products.getNumber() + 1,
                 products.getTotalPages(), products.hasNext());
     }
