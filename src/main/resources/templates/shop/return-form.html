@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head(${kind.label()} + ' 신청')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<!--/* A member's 반품·교환 (chosen received products, a reason) or 취소 request (the whole paid order). site-ui/shop/shop.js
+       shows the expected refund as products and the reason change (the shop checks it again). */-->
+<main class="shop-in shop-main shop-narrow">
+    <div class="shop-heading"><h1 th:text="${kind.label()} + (${kind.name() == 'CANCEL'} ? ' 요청' : ' 신청')">반품 신청</h1>
+        <a class="shop-link" th:href="@{/shop/orders/{id}(id=${orderId})}" th:text="|주문 ${orderId}로 돌아가기|">주문으로</a></div>
+    <p th:if="${error}" class="shop-error" role="alert" th:text="${error}">오류</p>
+    <form th:action="@{/shop/orders/{id}/returns(id=${orderId})}" method="post" id="return-form"
+          th:attr="data-shipping=${options.shipping()},data-total=${options.orderTotal()}">
+        <input type="hidden" name="kind" th:value="${kind.name()}">
+        <section class="shop-box" th:unless="${kind.name() == 'CANCEL'}">
+            <h2 th:text="${kind.name() == 'RETURN'} ? '돌려보낼 상품' : '교환할 상품'">돌려보낼 상품</h2>
+            <label class="shop-check" th:each="line : ${options.lines()}"><input type="checkbox" name="items" th:value="${line.id()}"
+                    th:checked="${form.items().contains(line.id())}" th:attr="data-amount=${line.amount()}">
+                <span th:text="${line.label()} + ' (' + ${#numbers.formatInteger(line.amount(), 1, 'COMMA')} + '원)'">SSD × 1</span></label>
+            <p class="shop-muted">설치한 상품은 쇼핑몰에 문의해 주세요(기사가 회수해요).</p>
+        </section>
+        <section class="shop-box" th:unless="${kind.name() == 'CANCEL'}">
+            <h2>이유 *</h2>
+            <label class="shop-check" th:each="reason : ${reasons}"><input type="radio" name="reason" th:value="${reason.name()}"
+                    th:checked="${reason.name() == form.reason()}" th:attr="data-member-pays=${reason.memberPays()}" required>
+                <span th:text="${reason.label()}">단순 변심</span></label>
+            <label class="shop-field"><span>자세한 내용</span><textarea name="detail" maxlength="500" rows="3" th:text="${form.detail()}"></textarea></label>
+        </section>
+        <section class="shop-box" th:if="${kind.refunds()}">
+            <h2>환불 받을 계좌</h2>
+            <label class="shop-field"><span>은행 *</span><input name="bank" maxlength="30" required th:value="${form.bank()}"></label>
+            <label class="shop-field"><span>계좌 번호 *</span><input name="accountNumber" maxlength="40" inputmode="numeric" required th:value="${form.accountNumber()}"></label>
+            <label class="shop-field"><span>예금주 *</span><input name="holder" maxlength="30" required th:value="${form.holder()}"></label>
+            <p class="shop-muted">계좌는 환불에만 쓰고, 환불이 끝나고 30일 뒤 지워요.</p>
+        </section>
+        <section class="shop-box shop-sum" th:if="${kind.name() == 'RETURN'}">
+            <div class="shop-sum-row"><span>상품</span><span id="return-goods">0원</span></div>
+            <div class="shop-sum-row" id="return-shipping-row" hidden><span>반품 배송비 (단순 변심)</span><span id="return-shipping">0원</span></div>
+            <div class="shop-sum-row total"><span>예상 환불 금액</span><span id="return-refund">0원</span></div>
+        </section>
+        <section class="shop-box shop-sum" th:if="${kind.name() == 'CANCEL'}">
+            <div class="shop-sum-row total"><span>환불 금액</span><span th:text="${#numbers.formatInteger(options.orderTotal(), 1, 'COMMA')} + '원'">0원</span></div>
+        </section>
+        <div class="shop-two-end">
+            <button type="submit" class="shop-btn primary" th:text="${kind.label()} + (${kind.name() == 'CANCEL'} ? ' 요청' : ' 신청')">반품 신청</button>
+        </div>
+        <p class="shop-muted" th:text="${kind.name() == 'CANCEL'} ? '쇼핑몰이 확인한 뒤 계좌로 환불하고 주문을 취소해요.'
+                : (${kind.name() == 'RETURN'} ? '신청하면 쇼핑몰이 확인한 뒤 회수 방법을 알려 드려요. 상품이 도착해 확인되면 계좌로 환불해요.'
+                : '신청하면 쇼핑몰이 확인한 뒤 회수 방법을 알려 드려요. 상품이 도착해 확인되면 새 상품을 보내요.')">안내</p>
+        <p><a class="shop-link" th:href="@{/shop/returns-policy}">반품·교환·환불 안내</a></p>
+    </form>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

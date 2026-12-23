@@ -17,7 +17,7 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                              long extraShipping, String extraShippingRegion, long discountTotal, long total,
                              List<Line> items, boolean deliverable, boolean installation, Delivery delivery,
                              List<OrderEventLine> history, String cashReceipt, String cashReceiptNumber,
-                             Instant cashReceiptIssuedAt) {
+                             Instant cashReceiptIssuedAt, List<ReturnView> returns) {
 
     /** A product of the order; {@code unsent}: no parcel yet and not installed (the 발송 추가 dialog offers it). */
     public record Line(Long id, String productName, long price, boolean install, long installFee, int quantity,
@@ -25,7 +25,7 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
     }
 
     public static AdminOrderView of(ShopOrder order, List<ShopOrderItem> items, Delivery delivery,
-                                    List<OrderEventLine> history) {
+                                    List<OrderEventLine> history, List<ReturnView> returns) {
         return new AdminOrderView(order.getId(), order.getStatus().name(), order.getStatus().label(),
                 order.getDepositorName(), order.getRecipientName(), order.getPhone(), order.getPostcode(),
                 order.getAddress1(), order.getAddress2(), order.getInstallDate(), order.getInstallRequest(),
@@ -35,6 +35,6 @@ public record AdminOrderView(Long id, String status, String statusLabel, String 
                         item.isInstall(), item.getInstallFee(), item.getQuantity(), item.getShipmentId(), item.unsent()))
                         .toList(), order.deliverable(), order.hasInstallation(), delivery, history,
                 order.getCashReceipt() == null ? null : order.getCashReceipt().label(), order.getCashReceiptNumber(),
-                order.getCashReceiptIssuedAt());
+                order.getCashReceiptIssuedAt(), returns);
     }
 }

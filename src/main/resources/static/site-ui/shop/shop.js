@@ -185,6 +185,24 @@
         drawGuestCart(guestList);
     }
 
+    // The 반품 request form: the expected refund as products and the reason change (the shop works it out again).
+    const returnForm = document.querySelector("#return-form");
+    if (returnForm && document.querySelector("#return-refund")) {
+        const refund = () => {
+            const goods = [...returnForm.querySelectorAll('input[name="items"]:checked')]
+                .reduce((total, box) => total + Number(box.dataset.amount), 0);
+            const reason = returnForm.querySelector('input[name="reason"]:checked');
+            const shipping = reason?.dataset.memberPays === "true" ? Number(returnForm.dataset.shipping) * 2 : 0;
+            const capped = Math.min(goods, Number(returnForm.dataset.total));
+            document.querySelector("#return-goods").textContent = won(capped);
+            document.querySelector("#return-shipping-row").hidden = shipping === 0;
+            document.querySelector("#return-shipping").textContent = `-${won(shipping)}`;
+            document.querySelector("#return-refund").textContent = won(Math.max(capped - shipping, 0));
+        };
+        returnForm.addEventListener("change", refund);
+        refund();
+    }
+
     // The member's cart page: the totals follow the chosen lines; "고른 상품 주문" orders those alone.
     const pick = document.querySelector("#cart-pick");
     if (pick) {

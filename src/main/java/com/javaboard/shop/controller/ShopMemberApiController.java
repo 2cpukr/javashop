@@ -8,6 +8,9 @@ import com.javaboard.shop.dto.OrderResponse;
 import com.javaboard.shop.dto.OrderTracking;
 import com.javaboard.shop.service.ShopCart;
 import com.javaboard.shop.service.ShopOrderTracking;
+import com.javaboard.shop.service.ShopReturns;
+import com.javaboard.shop.dto.ReturnOptions;
+import com.javaboard.shop.dto.ReturnRequest;
 import com.javaboard.shop.service.ShopOrders;
 import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
@@ -27,6 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The cart and orders for the shop app (javashop-react), under javaboard's app API, which needs the app's sign-in.
@@ -42,10 +46,12 @@ public class ShopMemberApiController {
     private final ShopSettings settings;
     private final ShopPricing pricing;
     private final ShopOrderTracking tracking;
+    private final ShopReturns returns;
 
     public ShopMemberApiController(ShopCart cart, ShopOrders orders, ShopSettings settings, RequestKeys requestKeys,
-                                   ShopPricing pricing, ShopOrderTracking tracking) {
+                                   ShopPricing pricing, ShopOrderTracking tracking, ShopReturns returns) {
         this.tracking = tracking;
+        this.returns = returns;
         this.requestKeys = requestKeys;
         this.cart = cart;
         this.orders = orders;
@@ -110,6 +116,20 @@ public class ShopMemberApiController {
     @GetMapping("/orders/{id}")
     public OrderResponse order(@PathVariable Long id, Authentication authentication) {
         return one(ShopMember.id(authentication), id);
+    }
+
+    /** What can be asked back for the order (반품·교환·취소) and the requests so far. */
+    @GetMapping("/orders/{id}/returns")
+    public ReturnOptions returns(@PathVariable Long id, Authentication authentication) {
+        return returns.options(ShopMember.id(authentication), id);
+    }
+
+    /** A 반품·교환 (received products) or 취소 (a paid order not sent yet) request; answers its number. */
+    @PostMapping("/orders/{id}/returns")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Long> askReturn(@PathVariable Long id, @RequestBody ReturnRequest request,
+                                       Authentication authentication) {
+        return Map.of("id", returns.request(ShopMember.id(authentication), id, request).getId());
     }
 
     /** How the order is being sent: its steps, parcels (with the carrier's tracking page), visit and history. */

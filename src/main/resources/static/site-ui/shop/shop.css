@@ -49,6 +49,12 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
 .shop-foot a{color:#336699}
 .shop-order-lines{list-style:none;margin:0;padding:0}
 .shop-order-lines li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.shop-returns{list-style:none;margin:0 0 10px;padding:0}
+.shop-returns li{padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;flex-direction:column;gap:3px}
+.shop-returns .shop-status{margin-left:6px}
+.shop-status.REQUESTED,.shop-status.PICKING_UP,.shop-status.ARRIVED{background:#fef3c7;color:#92400e}
+.shop-status.REFUNDED,.shop-status.EXCHANGED{background:#dcfce7;color:#166534}
+.shop-status.REJECTED{background:#fee2e2;color:#991b1b}
 .shop-sort{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
 .shop-sort a{padding:4px 10px;border-radius:14px;font-size:13px;color:#374151;text-decoration:none;border:1px solid #e5e7eb;background:#fff}
 .shop-sort a.on{background:#336699;border-color:#336699;color:#fff;font-weight:700}

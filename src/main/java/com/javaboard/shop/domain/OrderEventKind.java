@@ -4,7 +4,8 @@ import java.time.LocalDate;
 
 /**
  * What happened to an order, as the shop's administrators and the member read it. {@code detail} is what the event
- * keeps: a status name, "carrier invoice" + TAB + the products, or the visit's "day" + TAB + "time" + TAB + "technician".
+ * keeps: a status name, "carrier invoice" + TAB + the products, the visit's "day" + TAB + "time" + TAB + "technician",
+ * a request's kind (ReturnKind) + TAB + its products, pickup or refusal reason, or a refunded amount in won.
  */
 public enum OrderEventKind {
     PLACED,
@@ -15,6 +16,12 @@ public enum OrderEventKind {
     VISIT,
     INSTALLED,
     CASH_RECEIPT,
+    RETURN_REQUESTED,
+    RETURN_ACCEPTED,
+    RETURN_REJECTED,
+    RETURN_ARRIVED,
+    REFUNDED,
+    EXCHANGED,
     CANCELED,
     EXPIRED;
 
@@ -32,6 +39,12 @@ public enum OrderEventKind {
             case VISIT -> "설치 일정: " + visit(parts) + (part(parts, 2).isEmpty() ? "" : ", 기사 " + parts[2]);
             case INSTALLED -> "설치 완료";
             case CASH_RECEIPT -> "현금영수증 발행";
+            case RETURN_REQUESTED -> returnKind(parts[0]).label() + " 신청" + itemsOf(parts);
+            case RETURN_ACCEPTED -> returnKind(parts[0]).label() + " 받기" + itemsOf(parts);
+            case RETURN_REJECTED -> returnKind(parts[0]).label() + " 거절" + itemsOf(parts);
+            case RETURN_ARRIVED -> returnKind(parts[0]).label() + " 상품 도착";
+            case REFUNDED -> "환불 " + won(parts[0]);
+            case EXCHANGED -> "교환 끝";
             case CANCELED -> "취소";
             case EXPIRED -> "입금 기한이 지나 취소";
         };
@@ -55,6 +68,14 @@ public enum OrderEventKind {
             case VISIT -> "설치 기사 방문일이 " + toward(visit(parts)) + " 정해졌어요";
             case INSTALLED -> "설치가 끝났어요";
             case CASH_RECEIPT -> "현금영수증을 발행했어요";
+            case RETURN_REQUESTED -> (part(parts, 1).isEmpty() ? "" : parts[1] + " ")
+                    + object(returnKind(parts[0]).label()) + (returnKind(parts[0]) == ReturnKind.CANCEL ? " 요청했어요" : " 신청했어요");
+            case RETURN_ACCEPTED -> returnKind(parts[0]).label() + " 신청이 접수됐어요"
+                    + (part(parts, 1).isEmpty() ? "" : ". 회수 기사가 방문해요 (" + carrier(parts[1]) + ")");
+            case RETURN_REJECTED -> returnKind(parts[0]).label() + " 신청을 받을 수 없어요" + (part(parts, 1).isEmpty() ? "" : ": " + parts[1]);
+            case RETURN_ARRIVED -> "돌려보낸 상품이 도착했어요";
+            case REFUNDED -> won(parts[0]) + "을 환불했어요";
+            case EXCHANGED -> "교환 상품을 보냈어요";
             case CANCELED -> "주문이 취소됐어요";
             case EXPIRED -> "입금 기한이 지나 취소됐어요";
         };
@@ -112,6 +133,22 @@ public enum OrderEventKind {
             };
         }
         return last < '가' || last > '힣' ? -1 : (last - '가') % 28;
+    }
+
+    private static ReturnKind returnKind(String name) {
+        try {
+            return ReturnKind.valueOf(name);
+        } catch (IllegalArgumentException wrong) {
+            return ReturnKind.RETURN;
+        }
+    }
+
+    private static String won(String amount) {
+        try {
+            return String.format("%,d원", Long.parseLong(amount));
+        } catch (NumberFormatException wrong) {
+            return amount;
+        }
     }
 
     private static String itemsOf(String[] parts) {

@@ -34,7 +34,14 @@ public enum ShopAuditAction implements AuditActionType {
     SHOP_CARRIER_UPDATE(AuditLogKind.ADMIN, "PUT", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
     SHOP_CARRIER_PLACE(AuditLogKind.ADMIN, "PATCH", "/api/admin/shop/carriers/{id}/place", "SHOP_CARRIER"),
     SHOP_CARRIER_DELETE(AuditLogKind.ADMIN, "DELETE", "/api/admin/shop/carriers/{id}", "SHOP_CARRIER"),
-    SHOP_CASH_RECEIPT_ISSUED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cash-receipt", "SHOP_ORDER");
+    SHOP_CASH_RECEIPT_ISSUED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/orders/{id}/cash-receipt", "SHOP_ORDER"),
+    SHOP_RETURN_REQUEST(AuditLogKind.MEMBER, "POST", "/shop/orders/{id}/returns", "SHOP_ORDER"),
+    SHOP_RETURN_ACCEPT(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/accept", "SHOP_RETURN"),
+    SHOP_RETURN_REJECT(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/reject", "SHOP_RETURN"),
+    SHOP_RETURN_ARRIVED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/arrived", "SHOP_RETURN"),
+    SHOP_RETURN_REFUND(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/refund", "SHOP_RETURN"),
+    SHOP_RETURN_EXCHANGED(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/exchanged", "SHOP_RETURN"),
+    SHOP_REFUND_ACCOUNT_VIEW(AuditLogKind.ADMIN, "POST", "/api/admin/shop/returns/{id}/account", "SHOP_RETURN");
 
     private final AuditLogKind kind;
     private final String httpMethod;

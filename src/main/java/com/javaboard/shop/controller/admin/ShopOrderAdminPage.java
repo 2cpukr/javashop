@@ -8,6 +8,7 @@ import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.shop.dto.OrderFilter;
 import com.javaboard.shop.service.ShopCarriers;
 import com.javaboard.shop.service.ShopOrderAdmin;
+import com.javaboard.shop.service.ShopReturnAdmin;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,6 +29,8 @@ public class ShopOrderAdminPage {
     /** The 일부 발송 tab's status value. */
     static final String PARTIAL = "PARTIAL";
     static final String RECEIPT = "RECEIPT";
+    /** The 반품·교환·취소 요청 tab's status value. */
+    static final String RETURNS = "RETURNS";
 
     /** What the search box looks in. */
     static final Map<String, String> FIELDS = new LinkedHashMap<>();
@@ -42,8 +45,11 @@ public class ShopOrderAdminPage {
     private final ShopOrderAdmin orders;
     private final ShopCarriers carriers;
     private final ServiceTimeZone timeZone;
+    private final ShopReturnAdmin returnAdmin;
 
-    public ShopOrderAdminPage(ShopOrderAdmin orders, ShopCarriers carriers, ServiceTimeZone timeZone) {
+    public ShopOrderAdminPage(ShopOrderAdmin orders, ShopCarriers carriers, ServiceTimeZone timeZone,
+                              ShopReturnAdmin returnAdmin) {
+        this.returnAdmin = returnAdmin;
         this.orders = orders;
         this.carriers = carriers;
         this.timeZone = timeZone;
@@ -56,9 +62,10 @@ public class ShopOrderAdminPage {
                          @RequestParam(defaultValue = "1") int page, Model model) {
         var partial = PARTIAL.equals(status);
         var receipt = RECEIPT.equals(status);
+        var returns = RETURNS.equals(status);
         var selected = Arrays.stream(OrderStatus.values()).filter(value -> value.name().equals(status)).findFirst()
                 .orElse(null);
-        var filter = new OrderFilter(selected, partial, receipt, from, to, FIELDS.containsKey(field) ? field : null, q, carrier);
+        var filter = new OrderFilter(selected, partial, receipt, returns, from, to, FIELDS.containsKey(field) ? field : null, q, carrier);
         AdminListPage.show(model, "orders", page, number -> orders.list(filter, timeZone.zone(), number));
         model.addAttribute("statuses", OrderStatus.values());
         model.addAttribute("counts", orders.counts());
@@ -67,11 +74,13 @@ public class ShopOrderAdminPage {
         model.addAttribute("partial", partial);
         model.addAttribute("receiptTab", receipt);
         model.addAttribute("receiptCount", orders.receiptPendingCount());
+        model.addAttribute("returnsTab", returns);
+        model.addAttribute("returnsCount", returnAdmin.openOrderCount());
         model.addAttribute("filter", filter);
         model.addAttribute("fields", FIELDS);
         model.addAttribute("carriers", carriers.list());
         model.addAttribute("listUrl", UriComponentsBuilder.fromPath("/admin/" + ShopAdminMenus.ORDERS)
-                .queryParamIfPresent("status", Optional.ofNullable(partial ? PARTIAL : receipt ? RECEIPT
+                .queryParamIfPresent("status", Optional.ofNullable(partial ? PARTIAL : receipt ? RECEIPT : returns ? RETURNS
                         : selected == null ? null : selected.name()))
                 .queryParamIfPresent("from", Optional.ofNullable(from))
                 .queryParamIfPresent("to", Optional.ofNullable(to))
