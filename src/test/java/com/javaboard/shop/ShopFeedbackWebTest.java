@@ -67,6 +67,8 @@ class ShopFeedbackWebTest extends ShopWebTest {
         assertThat(page("/shop/items/" + product, null, null).body()).contains(">★★★★★</span>", "5.0 (1)");
         assertThat(send(request("/shop/api/v1/products/" + product + "/reviews")).body())
                 .contains("\"count\":1", "\"rating\":5", "\"name\":\"후***이\"");
+        assertThat(send(request("/shop/api/v1/products?q=" + java.net.URLEncoder.encode("후기 서버", java.nio.charset.StandardCharsets.UTF_8))).body())
+                .contains("\"reviews\":{\"" + product + "\":{\"count\":1,\"average\":5.0}}");
 
         assertThat(page("/shop-admin/shop-reviews?tab=reviews", admin, ADMIN_PASSWORD).body())
                 .contains("상품 후기·문의", "후기남김이(shop-fb-buyer)", "고쳐 씀: 아주 좋아요");

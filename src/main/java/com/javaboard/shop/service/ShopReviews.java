@@ -77,6 +77,16 @@ public class ShopReviews {
         return new ReviewSummary(((Number) row[0]).longValue(), ((Number) row[1]).doubleValue());
     }
 
+    /** The shown reviews of each product that has any (one query). */
+    @Transactional(readOnly = true)
+    public Map<Long, ReviewSummary> summaries(java.util.Collection<Long> productIds) {
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        return reviews.summaries(productIds).stream().collect(Collectors.toMap(row -> (Long) row[0],
+                row -> new ReviewSummary(((Number) row[1]).longValue(), ((Number) row[2]).doubleValue())));
+    }
+
     /** The order's received products the member can review, with what they wrote. */
     @Transactional(readOnly = true)
     public List<ReviewableItem> reviewable(Long userId, Long orderId) {
