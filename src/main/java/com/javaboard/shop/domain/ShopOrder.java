@@ -111,6 +111,14 @@ public class ShopOrder {
     @Column(name = "cash_receipt_issued_at")
     private Instant cashReceiptIssuedAt;
 
+    /** When it was finished (완료) or canceled: the 받는 분 정보 보관 counts from here. */
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    /** When the recipient was masked (ShopAddressRetention); null while it is kept. */
+    @Column(name = "masked_at")
+    private Instant maskedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -255,6 +263,9 @@ public class ShopOrder {
             return false;
         }
         status = next;
+        if (next == OrderStatus.DONE) {
+            closedAt = Instant.now();
+        }
         return true;
     }
 
@@ -266,7 +277,40 @@ public class ShopOrder {
     public void cancel() {
         status = OrderStatus.CANCELED;
         canceledAt = Instant.now();
+        closedAt = canceledAt;
     }
+
+    /**
+     * Masks the recipient for good: the name keeps its first and last letters (받*분), the phone, address and
+     * installation request are cleared. False when it was masked already.
+     */
+    public boolean maskRecipient() {
+        if (maskedAt != null) {
+            return false;
+        }
+        recipientName = maskName(recipientName);
+        phone = "";
+        postcode = "";
+        address1 = "";
+        address2 = null;
+        installRequest = null;
+        maskedAt = Instant.now();
+        return true;
+    }
+
+    static String maskName(String name) {
+        if (name == null || name.length() < 2) {
+            return "*";
+        }
+        if (name.length() == 2) {
+            return name.charAt(0) + "*";
+        }
+        return name.charAt(0) + "*".repeat(name.length() - 2) + name.charAt(name.length() - 1);
+    }
+
+    public Instant getClosedAt() { return closedAt; }
+    public Instant getMaskedAt() { return maskedAt; }
+    public boolean masked() { return maskedAt != null; }
 
     public Long getId() { return id; }
     public Long getUserId() { return userId; }

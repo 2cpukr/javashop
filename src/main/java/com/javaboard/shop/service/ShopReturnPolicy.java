@@ -1,10 +1,12 @@
 package com.javaboard.shop.service;
 
+import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopSetting;
 import com.javaboard.shop.dto.ReturnPolicyRequest;
 import com.javaboard.shop.repository.ShopSettingRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +47,11 @@ public class ShopReturnPolicy {
     }
 
     public void save(ReturnPolicyRequest request) {
+        var keep = shopSettings.getInt(ShopAddressRetention.KEEP_DAYS, ShopAddressRetention.DEFAULT_KEEP_DAYS);
+        if (request.days() >= keep) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "days",
+                    "신청 기간은 받는 분 정보 보관 기간(" + keep + "일)보다 짧아야 합니다.");
+        }
         var before = current();
         Map<String, String> after = Map.of(DAYS, String.valueOf(request.days()), SHIPPING, String.valueOf(request.shipping()),
                 ADDRESS, request.address() == null ? "" : request.address().strip(),

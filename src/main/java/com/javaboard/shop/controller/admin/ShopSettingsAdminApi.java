@@ -1,7 +1,9 @@
 package com.javaboard.shop.controller.admin;
 
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.shop.dto.AddressKeepRequest;
 import com.javaboard.shop.dto.FooterRequest;
+import com.javaboard.shop.service.ShopAddressRetention;
 import com.javaboard.shop.service.ShopFooter;
 import com.javaboard.shop.service.ShopReturnPolicy;
 import com.javaboard.shop.service.pay.ShopPaymentSettings;
@@ -26,9 +28,11 @@ public class ShopSettingsAdminApi {
     private final ShopFooter footer;
     private final ShopReturnPolicy returns;
     private final ShopPaymentSettings payment;
+    private final ShopAddressRetention retention;
 
     public ShopSettingsAdminApi(ShopSettingsAdmin settings, ShopFooter footer, ShopReturnPolicy returns,
-                                ShopPaymentSettings payment) {
+                                ShopPaymentSettings payment, ShopAddressRetention retention) {
+        this.retention = retention;
         this.payment = payment;
         this.returns = returns;
         this.settings = settings;
@@ -54,6 +58,13 @@ public class ShopSettingsAdminApi {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void savePayment(@Valid @RequestBody PaymentSettingsRequest body) {
         payment.save(body);
+    }
+
+    /** Days a finished order keeps its recipient before it is masked. */
+    @PutMapping("/address-keep")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveAddressKeep(@Valid @RequestBody AddressKeepRequest body) {
+        retention.save(body);
     }
 
     @PutMapping

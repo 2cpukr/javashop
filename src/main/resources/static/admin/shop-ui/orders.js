@@ -247,8 +247,13 @@ async function load() {
             field("입금자명", order.depositorName);
         }
         field("받는 분", order.recipientName);
-        field("연락처", order.phone);
-        field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
+        if (order.maskedAt) {
+            field("연락처", "가림");
+            field("주소", "가림 (보관 기간이 지나 지웠어요)");
+        } else {
+            field("연락처", order.phone);
+            field("주소", `(${order.postcode}) ${order.address1} ${order.address2 ?? ""}`.trim());
+        }
         if (order.installDate) {
             field("설치 희망일", order.installDate);
             field("설치 요청", order.installRequest);
