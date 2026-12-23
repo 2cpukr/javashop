@@ -192,3 +192,30 @@ img.shop-photo{display:block;width:100%;height:auto;object-fit:contain;backgroun
   .shop-history li{flex-direction:column;gap:0}
 }
 .shop-hidden-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.shop-stars{color:#f59e0b;letter-spacing:1px}
+.shop-stars-link{color:#4b5563}
+.shop-item-tabs{display:flex;gap:4px;border-bottom:1px solid #e5e7eb;margin-top:24px}
+.shop-item-tabs a{padding:10px 16px;color:#4b5563;border-bottom:2px solid transparent;margin-bottom:-1px}
+.shop-item-tabs a[aria-current]{color:#2e66d0;border-bottom-color:#2e66d0;font-weight:700}
+.shop-feedback{padding:16px 0}
+.shop-feedback .shop-btn{display:inline-block;margin-bottom:8px}
+.shop-review-sum{display:flex;align-items:center;gap:14px;background:#f8fafc;border-radius:10px;padding:14px 18px;margin-bottom:8px}
+.shop-review-sum b{font-size:30px}
+.shop-review-sum p{margin:2px 0 0}
+.shop-feedback-list{list-style:none;padding:0;margin:0}
+.shop-feedback-list li{padding:14px 0;border-bottom:1px solid #f1f5f9}
+.shop-feedback-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#6b7280}
+.shop-feedback-list .shop-text{margin:6px 0 0;white-space:pre-wrap;line-height:1.6}
+.shop-reply{background:#f0f6fc;border-radius:8px;padding:10px 12px;margin:8px 0 0;font-size:14px;white-space:pre-wrap}
+.shop-answer-state{border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e}
+.shop-answer-state.done{background:#dcfce7;color:#166534}
+.shop-feedback .shop-box{margin-top:16px}
+.shop-feedback .shop-box h3{font-size:15px;margin:0 0 10px}
+.shop-field.stack{grid-template-columns:1fr;gap:4px;align-items:stretch}
+.shop-field textarea{border:1px solid #d1d5db;border-radius:6px;padding:9px 10px;font-size:14px;width:100%;font-family:inherit}
+.shop-star-pick{display:inline-flex;flex-direction:row-reverse;border:0;padding:0;margin:0 0 10px}
+.shop-star-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.shop-star-pick label{font-size:34px;line-height:1;color:#d1d5db;cursor:pointer;padding:0 3px}
+.shop-star-pick input:checked~label,.shop-star-pick label:hover,.shop-star-pick label:hover~label{color:#f59e0b}
+.shop-star-pick input:focus-visible+label{outline:2px solid #2e66d0;border-radius:4px}
+.shop-heading a{float:right;font-size:14px;color:#336699;font-weight:600}
