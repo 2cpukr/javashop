@@ -89,9 +89,13 @@ public class ShopReturnAdmin {
     public void refund(Long id, ReturnDecision decision) {
         var request = records.lock(id);
         var order = orders.lockById(request.getOrderId()).orElseThrow(ShopReturnAdmin::conflict);
-        var amount = decision.amount() == null ? request.expectedRefund() : decision.amount();
-        if (amount > order.getTotal()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "amount", "환불 금액은 주문 금액보다 클 수 없습니다.");
+        var left = order.getTotal() - ShopReturnRecords.refunded(records.ofOrder(order.getId()));
+        // Another request of the order may have been refunded since this one was made.
+        var amount = decision.amount() == null ? Math.min(request.expectedRefund(), left) : decision.amount();
+        if (amount > left) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "amount", left == order.getTotal()
+                    ? "환불 금액은 주문 금액보다 클 수 없습니다."
+                    : "이 주문은 이미 환불한 금액을 빼고 " + String.format("%,d", left) + "원까지 환불할 수 있습니다.");
         }
         if (request.getKind() == ReturnKind.CANCEL && !order.cancelableByShop()) {
             throw new BusinessException(HttpStatus.CONFLICT, "보냈거나 이미 취소된 주문입니다. 반품으로 처리해 주세요.");
