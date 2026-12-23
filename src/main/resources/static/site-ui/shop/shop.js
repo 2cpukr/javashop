@@ -33,7 +33,7 @@
             thumb.addEventListener("click", event => {
                 event.preventDefault();
                 big.href = thumb.href;
-                big.querySelector("img").src = thumb.href;
+                big.querySelector("img").src = thumb.dataset.shown;
                 for (const other of document.querySelectorAll(".shop-thumbs a")) {
                     other.classList.toggle("on", other === thumb);
                     other.toggleAttribute("aria-current", other === thumb);
