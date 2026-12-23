@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head('내 문의')}"></head>
+<body>
+<header th:replace="~{shop/fragments :: header}"></header>
+<main class="shop-in shop-main shop-narrow">
+    <div class="shop-heading"><h1>내 문의</h1></div>
+    <p th:if="${questions.isEmpty()}" class="shop-empty">남긴 문의가 없어요. 상품 화면의 "문의" 탭에서 남길 수 있어요.</p>
+    <ul class="shop-feedback-list shop-box" th:unless="${questions.isEmpty()}">
+        <li th:each="question : ${questions}">
+            <div class="shop-feedback-head">
+                <span class="shop-answer-state" th:classappend="${question.answered()} ? 'done'" th:text="${question.answered()} ? '답변 완료' : '답변 대기'">답변 대기</span>
+                <a th:href="@{/shop/items/{id}(id=${question.productId()},tab='questions')}" th:text="${question.productName() ?: '상품'}">상품</a>
+                <span th:text="(${question.secret()} ? '🔒 비밀 · ' : '') + ${@displayTime.formatDate(question.createdAt())}">2026-12-23</span></div>
+            <p class="shop-text" th:text="${question.content()}">문의</p>
+            <p class="shop-reply" th:if="${question.answer() != null}"><b>쇼핑몰 답변</b> · <span th:text="${question.answer()}">답변</span></p>
+        </li>
+    </ul>
+    <nav th:replace="~{shop/fragments :: morePages(${questions}, @{/shop/my-questions})}"></nav>
+</main>
+<footer th:replace="~{shop/fragments :: footer}"></footer>
+</body>
+</html>

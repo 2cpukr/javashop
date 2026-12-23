@@ -3,7 +3,10 @@ package com.javaboard.shop.controller;
 import com.javaboard.shop.dto.CategoryItem;
 import com.javaboard.shop.service.ProductSort;
 import com.javaboard.shop.service.ShopCatalog;
+import com.javaboard.shop.service.ShopQuestions;
+import com.javaboard.shop.service.ShopReviews;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +26,13 @@ public class ShopPageController {
     public static final String HOME = "/shop";
 
     private final ShopCatalog catalog;
+    private final ShopReviews reviews;
+    private final ShopQuestions questions;
 
-    public ShopPageController(ShopCatalog catalog) {
+    public ShopPageController(ShopCatalog catalog, ShopReviews reviews, ShopQuestions questions) {
         this.catalog = catalog;
+        this.reviews = reviews;
+        this.questions = questions;
     }
 
     @GetMapping(HOME)
@@ -47,10 +54,21 @@ public class ShopPageController {
     }
 
     @GetMapping("/shop/items/{id}")
-    public String item(@PathVariable Long id, Model model) {
+    public String item(@PathVariable Long id, @RequestParam(required = false) String tab,
+                       @RequestParam(defaultValue = "1") int page, Authentication authentication, Model model) {
         var product = catalog.product(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var viewerId = ShopMember.idOrNull(authentication);
+        var shown = "reviews".equals(tab) || "questions".equals(tab) ? tab : "desc";
         model.addAttribute("category", product.categoryId());
         model.addAttribute("product", product);
+        model.addAttribute("tab", shown);
+        model.addAttribute("reviewSummary", reviews.summary(id));
+        model.addAttribute("questionCount", questions.count(id));
+        if ("reviews".equals(shown)) {
+            model.addAttribute("reviews", reviews.page(id, viewerId, page));
+        } else if ("questions".equals(shown)) {
+            model.addAttribute("questions", questions.page(id, viewerId, page));
+        }
         return "shop/item";
     }
 }
