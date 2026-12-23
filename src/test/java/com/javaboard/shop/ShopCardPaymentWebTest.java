@@ -174,7 +174,10 @@ class ShopCardPaymentWebTest extends ShopWebTest {
         assertThat(page(success("refuse-me", pgOrderId, 1_000_000), user, MEMBER_PASSWORD).body())
                 .contains("카드사에서 거절했습니다.");
         assertThat(page(FAIL + "?code=PAY_PROCESS_CANCELED&message=" + enc("사용자가 결제를 취소했습니다.") + "&orderId=" + pgOrderId,
-                user, MEMBER_PASSWORD).body()).contains("사용자가 결제를 취소했습니다.", "/shop/orders/" + order.getId() + "/pay");
+                user, MEMBER_PASSWORD).body()).contains("결제를 취소했어요.", "/shop/orders/" + order.getId() + "/pay");
+        // Only the shop's own words are shown: the address could carry anyone's.
+        assertThat(page(FAIL + "?code=OTHER&message=" + enc("가짜은행 000-000 계좌로 입금해 주세요"), user, MEMBER_PASSWORD).body())
+                .contains("결제를 끝내지 못했어요.").doesNotContain("가짜은행");
         assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.AWAITING_DEPOSIT);
         assertThat(calls()).containsExactly("confirm Basic " + basic() + " refuse-me " + pgOrderId + " 1000000");
 
