@@ -5,15 +5,21 @@ import com.javaboard.shop.domain.CashReceipt;
 import com.javaboard.shop.domain.ReturnKind;
 import com.javaboard.shop.domain.ShopCategory;
 import com.javaboard.shop.domain.ShopProduct;
+import com.javaboard.shop.domain.ShopMemberCoupon;
 import com.javaboard.shop.domain.ShopReturn;
+import com.javaboard.shop.domain.ShopReview;
 import com.javaboard.shop.dto.OrderRequest;
 import com.javaboard.shop.repository.ShopAddressRepository;
 import com.javaboard.shop.repository.ShopCategoryRepository;
+import com.javaboard.shop.repository.ShopMemberCouponRepository;
+import com.javaboard.shop.repository.ShopOrderItemRepository;
 import com.javaboard.shop.repository.ShopOrderRepository;
 import com.javaboard.shop.repository.ShopProductRepository;
 import com.javaboard.shop.repository.ShopReturnRepository;
+import com.javaboard.shop.repository.ShopReviewRepository;
 import com.javaboard.shop.service.ShopAddressMasking;
 import com.javaboard.shop.service.ShopCart;
+import com.javaboard.shop.service.ShopOrderDeletion;
 import com.javaboard.shop.service.ShopOrders;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,6 +49,10 @@ class ShopAddressMaskingWebTest extends ShopWebTest {
     @Autowired private ShopCart cart;
     @Autowired private ShopOrders shopOrders;
     @Autowired private ShopAddressMasking masking;
+    @Autowired private ShopOrderDeletion deletion;
+    @Autowired private ShopOrderItemRepository items;
+    @Autowired private ShopReviewRepository reviews;
+    @Autowired private ShopMemberCouponRepository memberCoupons;
 
     @Test
     void aFinishedOrderIsMaskedAfterTheKeepingDaysUnlessAReturnIsOpen() throws Exception {
@@ -74,6 +85,39 @@ class ShopAddressMaskingWebTest extends ShopWebTest {
                 .contains("홍*동", "가림", "보관 기간이 지나 받는 분 정보를 가렸어요").doesNotContain("010-1111-2222", "서울시 가림로 1");
         assertThat(sendJson("POST", "/api/admin/shop/orders/" + old + "/info", ADMIN, ADMIN_PASSWORD, "").body())
                 .contains("\"maskedAt\":\"", "\"phone\":\"\"", "받는 분 정보 가림");
+    }
+
+    /** Seven years after it finished the order goes with all that hangs on it; the review its buyer wrote stays. */
+    @Test
+    void anOrderIsDeletedSevenYearsAfterItFinished() {
+        var user = "shop-mask-seven";
+        members().member(user, MEMBER_PASSWORD, "칠년회원");
+        var old = order(user);
+        var recent = order(user);
+        var returning = order(user);
+        closed(old, 7 * 366);
+        closed(recent, 7 * 365 - 10);
+        closed(returning, 7 * 366);
+        returns.save(new ShopReturn(returning, ReturnKind.CANCEL, null, null, 0, 0));
+        var done = returns.save(new ShopReturn(old, ReturnKind.CANCEL, null, null, 0, 0)).getId();
+        jdbcTemplate.update("UPDATE shop_returns SET status = 'REJECTED' WHERE id = ?", done);
+        var line = items.findByOrderIdOrderById(old).getFirst();
+        var review = new ShopReview(line.getProductId(), line.getId(), members().id(user), null);
+        review.write(5, "오래 쓴 후기");
+        var reviewId = reviews.save(review).getId();
+        var coupon = memberCoupons.save(new ShopMemberCoupon(987_654L, members().id(user), LocalDate.EPOCH, LocalDate.EPOCH));
+        jdbcTemplate.update("UPDATE shop_member_coupons SET order_id = ? WHERE id = ?", old, coupon.getId());
+
+        assertThat(deletion.deleteExpired()).isEqualTo(1);
+        assertThat(orders.existsById(old)).isFalse();
+        assertThat(items.findByOrderIdOrderById(old)).isEmpty();
+        assertThat(returns.existsById(done)).isFalse();
+        assertThat(memberCoupons.existsById(coupon.getId())).isFalse();
+        assertThat(reviews.findById(reviewId).orElseThrow().getOrderItemId()).isNull();
+        assertThat(orders.existsById(recent)).isTrue();
+        assertThat(orders.existsById(returning)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_ORDER_DELETE' AND target_id = ?",
+                Long.class, old.toString())).isEqualTo(1);
     }
 
     /** The depositor's name and the 현금영수증 number go too; a number still to be issued waits until it is. */

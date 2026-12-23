@@ -38,6 +38,13 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
             order by o.id""")
     List<Long> findToMask(Instant before, Collection<ReturnStatus> open);
 
+    /** Orders finished before {@code before}, without a 반품·교환·취소 still open. */
+    @Query("""
+            select o.id from ShopOrder o where o.closedAt < :before
+            and not exists (select r.id from ShopReturn r where r.orderId = o.id and r.status in :open)
+            order by o.id""")
+    List<Long> findToDelete(Instant before, Collection<ReturnStatus> open);
+
     /**
      * Orders for the shop's administrators, newest first, by the list's filters ({@code null} or {@code false}: any);
      * {@code invoice} and {@code product} are LIKE patterns, {@code partial} keeps orders sent in part (일부 발송), {@code receiptPending} paid ones whose 현금영수증 is not issued yet, {@code returnsOpen} those with a 반품·교환·취소 request to handle.

@@ -86,14 +86,14 @@
                     <label class="shop-field" id="receipt-number" th:hidden="${form.receipt().isEmpty()}"><span id="receipt-number-label"
                             th:text="${form.receipt().isPresent()} ? ${form.receipt().get().numberLabel()} + ' *' : '번호 *'">번호 *</span>
                         <input name="cashReceiptNumber" th:value="${form.cashReceiptNumber()}" maxlength="13" inputmode="numeric"></label>
-                    <p class="shop-muted">입금이 확인되면 쇼핑몰이 국세청(홈택스)에서 발행해요. 번호는 발행에만 쓰고 주문 기록과 함께 5년 보관해요.</p>
+                    <p class="shop-muted">입금이 확인되면 쇼핑몰이 국세청(홈택스)에서 발행해요. 번호는 발행에만 쓰고, 발행한 뒤 받는 분 정보와 함께 지워요.</p>
                 </fieldset>
                 </div>
             </section>
             <section class="shop-box" th:if="${consentNeeded}">
                 <h2>동의 (첫 주문 때 한 번)</h2>
                 <label class="shop-check"><input type="checkbox" name="agree" value="true" required>
-                    쇼핑몰 이용약관과 주문 처리를 위한 개인정보 수집·이용(이름·휴대폰·주소, 주문 기록 5년 보관)에 동의합니다 (필수)</label>
+                    쇼핑몰 이용약관과 주문 처리를 위한 개인정보 수집·이용(이름·휴대폰·주소, 주문 기록 7년 보관)에 동의합니다 (필수)</label>
             </section>
         </div>
         <div>
