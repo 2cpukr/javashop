@@ -186,6 +186,30 @@ class ShopCardPaymentWebTest extends ShopWebTest {
     }
 
     @Test
+    void theAppOpensTheWindowItselfAndSendsThePaymentKeyToBeApproved() throws Exception {
+        var user = "shop-card-app";
+        members().member(user, MEMBER_PASSWORD, "앱카드결제");
+        var token = appToken(user, MEMBER_PASSWORD);
+        assertThat(appCall("GET", "/api/v1/shop/order-form", token, null).body()).contains("\"cardReady\":true");
+        appCall("POST", "/api/v1/shop/cart", token, "{\"productId\":" + server.getId() + ",\"quantity\":1}");
+        var placed = appCall("POST", "/api/v1/shop/orders", token, """
+                {"name":"받는 분","phone":"010-0000-0000","postcode":"06000","address1":"서울시 시험로 1","address2":"",
+                 "keepAddress":false,"agree":true,"payment":"CARD"}""");
+        assertThat(placed.statusCode()).as(placed.body()).isEqualTo(201);
+        var order = orders.findByUserIdOrderByIdDesc(members().id(user)).getFirst();
+        var start = appCall("GET", "/api/v1/shop/orders/" + order.getId() + "/pay", token, null);
+        var pgOrderId = payments.findById(order.getId()).orElseThrow().getPgOrderId();
+        assertThat(start.body()).contains("\"clientKey\":\"test_ck_standInClient1\"", "\"widget\":false",
+                "\"orderId\":\"" + pgOrderId + "\"", "\"amount\":1000000", "js.tosspayments.com/v2/standard");
+        assertThat(appCall("POST", "/api/v1/shop/orders/" + order.getId() + "/pay/confirm", token,
+                "{\"paymentKey\":\"app-key-1\",\"orderId\":\"" + pgOrderId + "\",\"amount\":5}").statusCode()).isEqualTo(400);
+        var paid = appCall("POST", "/api/v1/shop/orders/" + order.getId() + "/pay/confirm", token,
+                "{\"paymentKey\":\"app-key-1\",\"orderId\":\"" + pgOrderId + "\",\"amount\":1000000}");
+        assertThat(paid.body()).contains("\"status\":\"PAID\"", "\"paymentMethod\":\"CARD\"");
+        assertThat(calls()).containsExactly("confirm Basic " + basic() + " app-key-1 " + pgOrderId + " 1000000");
+    }
+
+    @Test
     void cardIsOfferedOnlyWhenTurnedOnWithAKeyThatFitsTheSecret() throws Exception {
         var user = "shop-card-off";
         members().member(user, MEMBER_PASSWORD, "카드꺼짐");

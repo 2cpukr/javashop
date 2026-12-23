@@ -14,6 +14,7 @@ import com.javaboard.shop.service.ShopCart;
 import com.javaboard.shop.service.ShopOrders;
 import com.javaboard.shop.service.ShopOrderTracking;
 import com.javaboard.shop.service.ShopReturns;
+import com.javaboard.shop.service.ShopReviews;
 import com.javaboard.shop.service.ShopPricing;
 import com.javaboard.shop.service.ShopSettings;
 import com.javaboard.shop.service.pay.ShopCardPayments;
@@ -47,10 +48,13 @@ public class ShopOrderController {
     private final ShopOrderTracking tracking;
     private final ShopReturns returns;
     private final ShopCardPayments cards;
+    private final ShopReviews reviews;
 
     public ShopOrderController(ShopCart cart, ShopOrders orders, ShopSettings settings, ShopPricing pricing,
-                               ShopOrderTracking tracking, ShopReturns returns, ShopCardPayments cards) {
+                               ShopOrderTracking tracking, ShopReturns returns, ShopCardPayments cards,
+                               ShopReviews reviews) {
         this.cards = cards;
+        this.reviews = reviews;
         this.tracking = tracking;
         this.returns = returns;
         this.cart = cart;
@@ -125,7 +129,7 @@ public class ShopOrderController {
 
     @GetMapping("/shop/orders/{id}")
     public String one(@PathVariable Long id, @RequestParam(required = false) String placed,
-                      Authentication authentication, Model model) {
+                      @RequestParam(required = false) Long review, Authentication authentication, Model model) {
         var userId = ShopMember.id(authentication);
         var view = orders.mine(userId, id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("view", view);
@@ -134,6 +138,10 @@ public class ShopOrderController {
         model.addAttribute("placed", placed != null);
         model.addAttribute("bankAccount", settings.get(ShopSettings.BANK_ACCOUNT, ""));
         model.addAttribute("payment", view.order().card() ? cards.info(id).orElse(null) : null);
+        var reviewable = reviews.reviewable(userId, id);
+        model.addAttribute("reviewable", reviewable);
+        model.addAttribute("reviewing", reviewable.stream().filter(item -> item.itemId().equals(review)).findFirst()
+                .orElse(null));
         return "shop/order-detail";
     }
 
