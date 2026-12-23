@@ -1,11 +1,14 @@
 package com.javaboard.shop.service;
 
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
+import com.javaboard.shop.admin.ShopActor;
 import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.domain.ShopAuditLog;
 import com.javaboard.shop.domain.ShopErrorTrace;
@@ -23,8 +26,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
-/** Reads the shop's own log for its admin screen, newest first. Writing is {@link ShopAudit}. */
+/** Reads the shop's own log for its admin screen, newest first. Writing is {@link ShopAudit}.
+ * The log is the super administrators'; the shop's administrators are handed the part about running the shop: without the
+ * system's records ({@link ShopAuditAction#system()}), and members' and visitors' username and IP address stay masked. */
 @Service
 @Transactional(readOnly = true)
 public class ShopLogs {
@@ -34,45 +40,60 @@ public class ShopLogs {
     private final ShopAuditLogRepository logs;
     private final ShopErrorTraceRepository traces;
     private final ShopAudit audit;
+    private final CurrentAdmin currentAdmin;
     private final AdminListSettings listSettings;
     private final ServiceTimeZone timeZone;
     private final DisplayTime displayTime;
 
-    public ShopLogs(ShopAuditLogRepository logs, ShopErrorTraceRepository traces, ShopAudit audit, AdminListSettings listSettings,
-                    ServiceTimeZone timeZone, DisplayTime displayTime) {
+    public ShopLogs(ShopAuditLogRepository logs, ShopErrorTraceRepository traces, ShopAudit audit,
+                    CurrentAdmin currentAdmin, AdminListSettings listSettings, ServiceTimeZone timeZone, DisplayTime displayTime) {
         this.logs = logs;
         this.traces = traces;
         this.audit = audit;
+        this.currentAdmin = currentAdmin;
         this.listSettings = listSettings;
         this.timeZone = timeZone;
         this.displayTime = displayTime;
     }
 
-    /** One page (1-based). */
-    public Page<ShopLogView> page(ShopLogFilter filter, int page) {
-        return logs.findAll(matching(filter), PageRequest.of(PageNavigation.index(page), listSettings.pageSize(), NEWEST_FIRST))
-                .map(this::view);
+    /** Signed in as a super administrator. */
+    public boolean seesEverything() {
+        return currentAdmin.require().getAdminRole() == AdminRole.SUPER_ADMIN;
     }
 
-    /** The username and IP address of a member's or visitor's row; every look is a row of its own. */
+    /** One page (1-based). */
+    public Page<ShopLogView> page(ShopLogFilter filter, int page) {
+        var everything = seesEverything();
+        return logs.findAll(matching(filter, everything), PageRequest.of(PageNavigation.index(page), listSettings.pageSize(), NEWEST_FIRST))
+                .map(log -> view(log, everything));
+    }
+
+    /** The username and IP address of a member's or visitor's row; for a super administrator, and every look is a row of
+     * its own. */
     @Transactional
     public ShopLogView.Member member(Long id) {
+        currentAdmin.requireSuperAdmin();
         var log = logs.findById(id).filter(row -> row.getActor().masked())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
         audit.recordAdminAction(ShopAuditAction.SHOP_LOG_VIEW, String.valueOf(id));
         return new ShopLogView.Member(log.getUsername(), log.getIpAddress());
     }
 
-    /** The stack trace of a server error. */
+    /** The stack trace of a server error, for a super administrator. */
     public String trace(Long id) {
+        currentAdmin.requireSuperAdmin();
         return traces.findById(id).map(ShopErrorTrace::getTrace)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
     }
 
-    private Specification<ShopAuditLog> matching(ShopLogFilter filter) {
+    private Specification<ShopAuditLog> matching(ShopLogFilter filter, boolean everything) {
         var zone = timeZone.zone();
         return (root, query, cb) -> {
             var conditions = new ArrayList<Predicate>();
+            if (!everything) {
+                conditions.add(root.get("action").in(Arrays.stream(ShopAuditAction.values())
+                        .filter(action -> !action.system()).map(Enum::name).toList()));
+            }
             if (filter.kind() != null) {
                 conditions.add(cb.equal(root.get("kind"), filter.kind()));
             }
@@ -86,14 +107,16 @@ public class ShopLogs {
                 conditions.add(cb.lessThan(root.get("createdAt"), filter.to().plusDays(1).atStartOfDay(zone).toInstant()));
             }
             if (!filter.query().isEmpty()) {
-                conditions.add(cb.or(cb.equal(root.get("username"), filter.query()),
-                        cb.equal(root.get("ipAddress"), filter.query()), cb.equal(root.get("targetId"), filter.query())));
+                var who = cb.or(cb.equal(root.get("username"), filter.query()), cb.equal(root.get("ipAddress"), filter.query()));
+                // A search must not tell what is masked in a member's row either.
+                conditions.add(cb.or(cb.equal(root.get("targetId"), filter.query()),
+                        everything ? who : cb.and(cb.equal(root.get("actor"), ShopActor.ADMIN), who)));
             }
             return cb.and(conditions.toArray(Predicate[]::new));
         };
     }
 
-    private ShopLogView view(ShopAuditLog log) {
+    private ShopLogView view(ShopAuditLog log, boolean everything) {
         var action = ShopAuditAction.find(log.getAction());
         var masked = log.getActor().masked();
         var target = action.map(ShopAuditAction::target).orElse("");
@@ -103,7 +126,8 @@ public class ShopLogs {
                 log.getTargetId() == null ? target
                         : log.getTargetId().chars().allMatch(Character::isDigit) ? target + " #" + log.getTargetId() : target,
                 detail(log), masked ? MemberMask.ip(log.getIpAddress()) : log.getIpAddress(), log.getUserAgent(),
-                masked && (log.getUsername() != null || log.getIpAddress() != null), action.orElse(null) == ShopAuditAction.SHOP_SERVER_ERROR,
+                everything && masked && (log.getUsername() != null || log.getIpAddress() != null),
+                action.orElse(null) == ShopAuditAction.SHOP_SERVER_ERROR,
                 action.orElse(null) == ShopAuditAction.SHOP_ALERT);
     }
 

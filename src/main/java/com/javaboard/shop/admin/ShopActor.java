@@ -12,6 +12,6 @@ public enum ShopActor {
 
     public String label() { return label; }
 
-    /** Whether the log screen masks who and from where until an administrator asks. */
+    /** Whether the log screen masks who and from where until a super administrator asks. */
     public boolean masked() { return this == MEMBER || this == VISITOR; }
 }

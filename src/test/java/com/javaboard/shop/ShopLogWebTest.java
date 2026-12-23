@@ -1,11 +1,20 @@
 package com.javaboard.shop;
 
+import com.javaboard.domain.audit.AuditOrigin;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.shop.admin.ShopActor;
+import com.javaboard.shop.admin.ShopAuditAction;
 import com.javaboard.shop.admin.ShopLogKind;
+import com.javaboard.shop.domain.ShopAuditLog;
 import com.javaboard.shop.domain.ShopCategory;
 import com.javaboard.shop.domain.ShopProduct;
+import com.javaboard.shop.repository.ShopAuditLogRepository;
 import com.javaboard.shop.repository.ShopCategoryRepository;
 import com.javaboard.shop.repository.ShopProductRepository;
 import com.javaboard.shop.service.ShopLogRetention;
@@ -33,6 +42,7 @@ class ShopLogWebTest extends ShopWebTest {
 
     @Autowired private ShopCategoryRepository categories;
     @Autowired private ShopProductRepository products;
+    @Autowired private ShopAuditLogRepository rows;
     @Autowired private ShopLogRetention retention;
     @Autowired private ShopMemberDataCleaner cleaner;
     @Autowired private ShopModuleLogs moduleLogs;
@@ -110,6 +120,32 @@ class ShopLogWebTest extends ShopWebTest {
     private long coreRows() {
         return jdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM security_audit_logs) + (SELECT COUNT(*) FROM error_logs) "
                 + "+ (SELECT COUNT(*) FROM not_found_logs) + (SELECT COUNT(*) FROM admin_alerts)", Long.class);
+    }
+
+    @Test
+    void theShopsAdministratorSeesOnlyWhatRunsTheShop() throws Exception {
+        var keeper = "shop-log-keeper";
+        var account = members().admin(keeper, PASSWORD, AdminRole.ADMIN);
+        for (var permission : List.of(AclPermission.READ, AclPermission.MANAGE)) {
+            aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "shop-logs", permission,
+                    AclSubjectType.ADMIN, account.getId().toString()));
+        }
+        var order = rows.save(new ShopAuditLog(ShopAuditAction.SHOP_ORDER_PLACE, ShopActor.MEMBER, 77L, "shop-log-hidden", "77001",
+                null, new AuditOrigin("10.7.7.7", "test")));
+        moduleLogs.write(new ModuleLogRecord(ModuleLogRecord.Kind.SERVER_ERROR, "java.lang.Error", "trace", true, 500, "GET",
+                "/shop/keeper-error", null, "10.7.7.8", "test", 1, Instant.now()));
+        var error = jdbcTemplate.queryForObject("SELECT MAX(id) FROM shop_audit_logs WHERE action = 'SHOP_SERVER_ERROR'", Long.class);
+
+        var page = page("/shop-admin/shop-logs", keeper, PASSWORD).body();
+        assertThat(page).contains("주문하기", "#77001", "10.7.7.*", "사이트 관리자에게 확인을 요청")
+                .doesNotContain("/shop/keeper-error", "개인정보 보기", "shop-log-hidden", "10.7.7.7", "쇼핑몰 관리 로그인", "서버 오류");
+        for (var guess : List.of("shop-log-hidden", "10.7.7.7")) {
+            assertThat(page("/shop-admin/shop-logs?q=" + guess, keeper, PASSWORD).body()).contains("조건에 맞는 기록이 없습니다.");
+        }
+        assertThat(page("/shop-admin/shop-logs?action=SHOP_SERVER_ERROR", keeper, PASSWORD).body()).doesNotContain("/shop/keeper-error");
+        assertThat(sendJson("GET", "/api/admin/shop/logs/" + error + "/trace", keeper, PASSWORD, "").statusCode()).isEqualTo(403);
+        assertThat(sendJson("POST", "/api/admin/shop/logs/" + order.getId() + "/member", keeper, PASSWORD, "").statusCode())
+                .isEqualTo(403);
     }
 
     @Test

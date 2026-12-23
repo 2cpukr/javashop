@@ -23,12 +23,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * How many orders (recipient, phone, address), refund accounts and members in the shop's log one administrator may open: {@code per-hour}
- * (60) within an hour and {@code per-day} (300) within 24 hours of each, super administrators too. A stolen
+ * How many orders (recipient, phone, address), refund accounts and members in the shop's log one administrator may
+ * open: {@code per-hour} (60) within an hour and {@code per-day} (300) within 24 hours of each, super administrators too. A stolen
  * administrator account could otherwise read every customer's address in minutes. As javaboard's limit on member info,
  * it is counted from the shop's log, opening the same one again takes nothing, and the numbers are read from the
- * server's environment only. Going over refuses only the opening and tells the administrators (admin alert, and
- * Telegram for those who receive 보안 경고).
+ * server's environment only. Going over refuses only the opening and tells the administrators
+ * ({@link ShopAlerts}, 보안 경고).
  */
 @Component
 public class ShopPrivateViewLimit implements AppliedLimits {
@@ -100,7 +100,7 @@ public class ShopPrivateViewLimit implements AppliedLimits {
         return within("환불 계좌", ShopAuditAction.SHOP_REFUND_ACCOUNT_VIEW, returnId, open);
     }
 
-    /** Shows who a row of the shop's log was with {@code open}, which writes its {@code SHOP_LOG_VIEW} row. */
+    /** Shows a super administrator who a row of the shop's log was with {@code open}, which writes its {@code SHOP_LOG_VIEW} row. */
     public <T> T logMember(Long logId, Supplier<T> open) {
         return within("로그의 회원 정보", ShopAuditAction.SHOP_LOG_VIEW, logId, open);
     }

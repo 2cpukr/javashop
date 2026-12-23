@@ -50,7 +50,9 @@ public class ShopLogAdminPage {
         AdminListPage.show(model, "logs", page, number -> logs.page(filter, number));
         model.addAttribute("filter", filter);
         model.addAttribute("kinds", ShopLogKind.values());
-        model.addAttribute("actions", Arrays.stream(ShopAuditAction.values())
+        var everything = logs.seesEverything();
+        model.addAttribute("everything", everything);
+        model.addAttribute("actions", Arrays.stream(ShopAuditAction.values()).filter(one -> everything || !one.system())
                 .filter(one -> filter.kind() == null || one.kind() == filter.kind()).toList());
         model.addAttribute("years", retention.years());
         model.addAttribute("listUrl", filter.link(PATH));
@@ -64,7 +66,7 @@ public class ShopLogAdminPage {
         return Map.of("trace", logs.trace(id));
     }
 
-    /** The username and IP address of a member's row (limited, and logged itself). */
+    /** The username and IP address of a member's row, for a super administrator (limited, and logged itself). */
     @PostMapping(value = "/api/admin/shop/logs/{id}/member", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ShopLogView.Member member(@PathVariable Long id) {

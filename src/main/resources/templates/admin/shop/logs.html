@@ -12,7 +12,8 @@
     <div class="admin-page">
         <header class="mb-6">
             <h1 class="admin-title">쇼핑몰 로그</h1>
-            <p class="mt-1 text-sm text-slate-500">쇼핑몰에서 관리자와 회원이 한 일, 쇼핑몰 주소의 로그인·거절·오류입니다. 사이트 로그와 섞이지 않습니다.
+            <p class="mt-1 text-sm text-slate-500"><th:block th:if="${everything}">쇼핑몰에서 관리자와 회원이 한 일과 쇼핑몰 주소의 로그인·거절·오류입니다. 로그인·거절·오류·알림과 "개인정보 보기"는 최고 관리자에게만 보입니다.</th:block>
+                <th:block th:unless="${everything}">쇼핑몰에서 관리자와 회원이 한 일입니다. 회원의 아이디와 IP는 가려져 있습니다. 보안에 문제가 있어 보이면 사이트 관리자에게 확인을 요청하세요.</th:block>
                 보관 기간: <th:block th:each="entry, at : ${years}" th:text="|${at.first ? '' : ', '}${entry.key.label()} ${entry.value}년|">일반 1년</th:block>
                 (<a th:href="@{/admin/shop-settings}" class="text-indigo-700 hover:underline">쇼핑몰 설정</a>에서 바꿈)</p>
         </header>
@@ -21,7 +22,7 @@
               class="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <input th:if="${filter.kind() != null}" type="hidden" name="kind" th:value="${filter.kind().key()}">
             <label class="block">
-                <span class="text-sm font-medium text-slate-700">아이디·IP·번호</span>
+                <span class="text-sm font-medium text-slate-700" th:text="${everything} ? '아이디·IP·번호' : '관리자 아이디·IP·번호'">아이디·IP·번호</span>
                 <input name="q" type="search" th:value="${filter.query()}" maxlength="100" placeholder="모두 맞게 입력" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
             <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
