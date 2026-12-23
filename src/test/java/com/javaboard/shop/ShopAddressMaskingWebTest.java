@@ -114,6 +114,7 @@ class ShopAddressMaskingWebTest extends ShopWebTest {
         assertThat(returns.existsById(done)).isFalse();
         assertThat(memberCoupons.existsById(coupon.getId())).isFalse();
         assertThat(reviews.findById(reviewId).orElseThrow().getOrderItemId()).isNull();
+        reviews.deleteById(reviewId); // Other tests on the shared database count the reviews.
         assertThat(orders.existsById(recent)).isTrue();
         assertThat(orders.existsById(returning)).isTrue();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shop_audit_logs WHERE action = 'SHOP_ORDER_DELETE' AND target_id = ?",
