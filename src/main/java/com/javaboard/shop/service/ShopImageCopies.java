@@ -5,20 +5,17 @@ import com.javaboard.domain.common.ImageType;
 import com.javaboard.service.attachment.AttachmentStore;
 import com.javaboard.service.attachment.ThumbnailSlots;
 import com.javaboard.service.storage.ImageDimensions;
-import com.javaboard.service.storage.ImageReaders;
 import com.javaboard.service.storage.LocalFiles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.awt.Dimension;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.imageio.ImageIO;
 
 /**
  * The smaller copies of product images that lists and product pages show instead of the uploaded photo (up to 5MB each):
@@ -74,12 +71,7 @@ public class ShopImageCopies {
     }
 
     private static boolean wider(Path image, ShopImageSize size) {
-        return shownSize(image).filter(found -> found.width > size.width()).isPresent();
-    }
-
-    /** The picture's size as it is shown, with the turn a phone's photo asks for. */
-    private static Optional<Dimension> shownSize(Path image) {
-        return ImageDimensions.of(image).map(size -> PhotoTurn.of(image).sideways() ? new Dimension(size.height, size.width) : size);
+        return ImageDimensions.of(image).filter(found -> found.width > size.width()).isPresent();
     }
 
     /** One maker for a picture at a time on this server; the others wait for its copies. */
@@ -105,7 +97,8 @@ public class ShopImageCopies {
         String medium = null;
         try {
             Files.createDirectories(source.getParent());
-            var size = upright(original, source);
+            Files.copy(original, source);
+            var size = ImageDimensions.of(source).orElseThrow(() -> new IOException("No size"));
             var made = workshop.makeCopies(new StoredFile(working, name, Files.size(source),
                     AttachmentStore.imageType(source).orElse(ImageType.PNG), size.width, size.height, null), ShopImageSize.MEDIUM.width());
             medium = made.map(AttachmentStore.Copies::thumbnailName).orElse(null);
@@ -120,21 +113,6 @@ public class ShopImageCopies {
         } finally {
             LocalFiles.delete(workshop.paths(working, medium));
         }
-    }
-
-    /** Puts the picture to copy at {@code source}: the image itself, or drawn upright when its EXIF data says to turn it. */
-    private static Dimension upright(Path original, Path source) throws IOException {
-        var size = ImageDimensions.of(original).orElseThrow(() -> new IOException("No size"));
-        var turn = PhotoTurn.of(original);
-        if (turn == PhotoTurn.NONE) {
-            Files.copy(original, source);
-            return size;
-        }
-        // Sideways, the copy's width comes from the photo's height.
-        int width = turn.sideways() ? (int) ((long) ShopImageSize.MEDIUM.width() * size.width / size.height) : ShopImageSize.MEDIUM.width();
-        var picture = turn.apply(ImageReaders.readScaled(original, width).orElseThrow(() -> new IOException("Too large to turn")));
-        ImageIO.write(picture, "png", source.toFile());
-        return new Dimension(picture.getWidth(), picture.getHeight());
     }
 
     private static void move(Optional<Path> made, Path target) throws IOException {
