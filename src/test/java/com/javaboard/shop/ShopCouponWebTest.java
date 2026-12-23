@@ -12,6 +12,7 @@ import com.javaboard.shop.repository.ShopProductRepository;
 import com.javaboard.shop.service.ShopMemberDataCleaner;
 import com.javaboard.shop.service.ShopSettings;
 import com.javaboard.shop.service.ShopSignupCoupon;
+import com.javaboard.support.InParallel;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -186,6 +188,40 @@ class ShopCouponWebTest extends ShopWebTest {
                 "{\"postcode\":\"06000\",\"coupons\":{\"order\":" + couponId + "}}");
         assertThat(wrong.body()).contains("\"discount\":0", "주문 금액 할인 쿠폰이 아닙니다");
         assertThat(appCall("GET", "/api/v1/shop/coupons", null, null).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void ordersSentAtTheSameMomentCannotShareOneCoupon() throws Exception {
+        var admin = admin("shop-coupon-admin-race");
+        var user = "shop-coupon-race";
+        members().member(user, MEMBER_PASSWORD, "동시쿠폰");
+        var userId = members().id(user);
+        var token = appToken(user, MEMBER_PASSWORD);
+        // One taken from the zone (the member has its row), one issued to everyone (its row is made when used).
+        for (var source : List.of("ZONE", "ISSUE")) {
+            var created = sendJson("POST", "/api/admin/shop/coupons", admin, ADMIN_PASSWORD, """
+                    {"source":"%s","name":"동시 쿠폰","kind":"ORDER","rate":false,"amount":50000,"roundUnit":1,
+                     "startsOn":"%s","endsOn":"%s","validDays":7}""".formatted(source, today(), today().plusDays(10)));
+            assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+            long couponId = JsonPath.<Integer>read(created.body(), "$.id");
+            post(user, "/shop/coupons/" + couponId + "/take", Map.of());
+            for (int i = 0; i < 6; i++) {
+                var product = products.save(new ShopProduct(disk.getCategoryId(), "동시 상품 " + i, "설명", 100_000, 0, 50));
+                post(user, "/shop/cart", Map.of("productId", product.getId().toString(), "quantity", "1"));
+            }
+            var lines = jdbcTemplate.queryForList("SELECT id FROM shop_cart_items WHERE user_id = ? ORDER BY id", Long.class, userId);
+            var statuses = InParallel.run(6, n -> appCall("POST", "/api/v1/shop/orders", token, """
+                    {"name":"받는 분","phone":"010-0000-0000","postcode":"06000","address1":"서울시 시험로 1","keepAddress":false,
+                     "depositorName":"입금자","agree":true,"lines":[%d],"coupons":{"lines":{},"order":%d}}"""
+                    .formatted(lines.get(n), couponId)).statusCode());
+            assertThat(statuses).as(source).containsOnlyOnce(201).allMatch(status -> status == 201 || status == 400 || status == 409);
+            assertThat(orders.findByUserIdOrderByIdDesc(userId).getFirst().getDiscountTotal()).isEqualTo(50_000);
+            assertThat(orders.findByUserIdOrderByIdDesc(userId)).hasSize(source.equals("ZONE") ? 1 : 2);
+            jdbcTemplate.update("DELETE FROM shop_cart_items WHERE user_id = ?", userId);
+            // Issued to everyone: gone again for the other tests' members.
+            assertThat(sendJson("DELETE", "/api/admin/shop/coupons/" + couponId, admin, ADMIN_PASSWORD, "").statusCode())
+                    .isBetween(200, 204);
+        }
     }
 
     private String admin(String username) {
