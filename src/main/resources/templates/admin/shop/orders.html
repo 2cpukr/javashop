@@ -128,7 +128,7 @@
                                     th:attr="data-id=${order.id},data-status=${order.nextStatus().name()},data-summary=|주문 ${order.id} · ${order.depositorName} · ${#numbers.formatInteger(order.total, 1, 'COMMA')}원 → ${order.nextStatus().label()}|"
                                     th:text="${order.nextStatus().label()}">입금 확인</button>
                             <button th:if="${order.cancelableByShop()}" data-manage type="button"
-                                    class="order-cancel inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    class="order-cancel inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${order.id},data-name=${'주문 ' + order.id},data-paid=${order.status.name() != 'AWAITING_DEPOSIT'},data-card=${order.card()}">취소</button>
                         </td>
                     </tr>
@@ -310,7 +310,7 @@
             <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
             <div class="mt-6 flex justify-end gap-2">
                 <button type="button" data-close class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
-                <button type="button" id="delete-confirm" class="rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50">주문 취소</button>
+                <button type="button" id="delete-confirm" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">주문 취소</button>
             </div>
         </div>
     </dialog>
