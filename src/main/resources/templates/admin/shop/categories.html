@@ -49,7 +49,7 @@
                                     class="edit-category mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${category.id()},data-name=${category.name()}">이름 바꾸기</button>
                             <button data-manage type="button" th:disabled="${category.products() > 0}"
-                                    class="delete-category inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:opacity-30"
+                                    class="delete-category inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-30"
                                     th:attr="data-id=${category.id()},data-name=${category.name()}">삭제</button>
                         </td>
                     </tr>

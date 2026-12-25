@@ -48,7 +48,7 @@
                             <img th:src="@{${photo.url()}}" alt="" class="h-48 w-48 rounded-md border border-slate-200 bg-slate-50 object-contain">
                             <div class="mt-1 flex justify-between gap-1">
                                 <button type="button" data-manage class="photo-left rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="앞으로">◀</button>
-                                <button type="button" data-manage class="photo-remove rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">빼기</button>
+                                <button type="button" data-manage class="photo-remove rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">빼기</button>
                                 <button type="button" data-manage class="photo-right rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="뒤로">▶</button>
                             </div>
                         </li>
@@ -123,7 +123,7 @@
                                     <td class="pr-2"><input class="extra-price admin-input" type="number" min="0" step="1" inputmode="numeric" th:value="${extra.price()}" aria-label="금액"></td>
                                     <td class="pr-2"><input class="extra-stock admin-input" type="number" min="0" step="1" inputmode="numeric" th:value="${extra.stock()}" aria-label="재고"></td>
                                     <td class="pr-2"><input class="extra-sale admin-checkbox" type="checkbox" th:checked="${extra.onSale()}" aria-label="판매"></td>
-                                    <td><button type="button" data-manage class="extra-remove rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">빼기</button></td>
+                                    <td><button type="button" data-manage class="extra-remove rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">빼기</button></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -186,7 +186,7 @@
             <td class="pr-2"><input class="extra-price admin-input" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="금액"></td>
             <td class="pr-2"><input class="extra-stock admin-input" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="재고"></td>
             <td class="pr-2"><input class="extra-sale admin-checkbox" type="checkbox" checked aria-label="판매"></td>
-            <td><button type="button" class="extra-remove rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">빼기</button></td>
+            <td><button type="button" class="extra-remove rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">빼기</button></td>
         </tr>
     </template>
     <template id="photo-template">
@@ -194,7 +194,7 @@
             <img alt="" class="h-48 w-48 rounded-md border border-slate-200 bg-slate-50 object-contain">
             <div class="mt-1 flex justify-between gap-1">
                 <button type="button" class="photo-left rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="앞으로">◀</button>
-                <button type="button" class="photo-remove rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">빼기</button>
+                <button type="button" class="photo-remove rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">빼기</button>
                 <button type="button" class="photo-right rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="뒤로">▶</button>
             </div>
         </li>
