@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Tells the shop's administrators at once: a row in the shop's log (not javaboard's admin alerts) and Telegram, through
+ * Tells the shop's administrators at once: a row in the shop's log (not javaboard's admin alerts) and a mail, through
  * javaboard but without a record there. In its own transaction, never throwing.
  */
 @Component
@@ -29,7 +29,7 @@ public class ShopAlerts {
         this.transaction = transaction;
     }
 
-    /** {@code kind} names the alert in the log; {@code receives} is the Telegram alert its receivers chose. */
+    /** {@code kind} names the alert in the log; {@code receives} is the emergency alert its receivers chose. */
     public void raise(String kind, String receives, String title, String message) {
         try {
             transaction.run(() -> logs.save(new ShopAuditLog(ShopAuditAction.SHOP_ALERT, null, kind,
@@ -40,7 +40,7 @@ public class ShopAlerts {
         tell(receives, title, message);
     }
 
-    /** Telegram only, for what is in the shop's log already. */
+    /** The mail only, for what is in the shop's log already. */
     public void tell(String receives, String title, String message) {
         emergency.sendWithoutDatabase(receives, title, message);
     }
