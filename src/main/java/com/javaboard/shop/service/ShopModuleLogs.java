@@ -2,7 +2,7 @@ package com.javaboard.shop.service;
 
 import com.javaboard.domain.audit.AuditOrigin;
 import com.javaboard.service.emergency.JobFailureAlert;
-import com.javaboard.service.emergency.ServerErrorTelegramAlert;
+import com.javaboard.service.emergency.ServerErrorAlert;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.modulelog.ModuleLogRecord;
 import com.javaboard.service.modulelog.ModuleLogs;
@@ -24,13 +24,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Takes what javaboard would log about the shop's addresses, its admin door and its jobs into the shop's own log:
- * javaboard's logs keep nothing of the shop. A server error or a failed job is told by Telegram, the same one at most
+ * javaboard's logs keep nothing of the shop. A server error or a failed job is told by mail, the same one at most
  * once per {@link #GAP}; a job that went well leaves no row.
  */
 @Component
 public class ShopModuleLogs implements ModuleLogs {
 
-    static final Duration GAP = Duration.ofMinutes(10);
+    static final Duration GAP = Duration.ofHours(2);
     private static final List<String> PATHS = List.of("/shop", "/" + ShopAdminEntrance.PATH, "/api/v1/shop", "/api/admin/shop",
             "/shop-images", "/site-ui/shop", "/admin/shop-ui");
 
@@ -73,7 +73,7 @@ public class ShopModuleLogs implements ModuleLogs {
                 var row = save(record, ShopAuditAction.SHOP_SERVER_ERROR, where + "\n" + record.what());
                 traces.save(new ShopErrorTrace(row, record.detail()));
                 // Never the error's message: it may hold personal data.
-                tell(ServerErrorTelegramAlert.ID, "쇼핑몰 서버 오류: " + record.what().substring(record.what().lastIndexOf('.') + 1),
+                tell(ServerErrorAlert.ID, "쇼핑몰 서버 오류: " + record.what().substring(record.what().lastIndexOf('.') + 1),
                         where + "\n쇼핑몰 관리의 '쇼핑몰 로그'에서 자세히 확인하세요.");
             }
             case JOB -> {

@@ -53,4 +53,7 @@ tasks.named('jar') {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Each cached Spring test context keeps an in-memory database and a web server; Gradle's default 512MB test heap
+    // runs out (the same size as javaboard's).
+    maxHeapSize = '1536m'
 }
