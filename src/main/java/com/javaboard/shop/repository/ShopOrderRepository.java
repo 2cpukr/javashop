@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
@@ -44,6 +45,13 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
             and not exists (select r.id from ShopReturn r where r.orderId = o.id and r.status in :open)
             order by o.id""")
     List<Long> findToDelete(Instant before, Collection<ReturnStatus> open);
+
+    /** Of these members, those with an order not finished yet or a 반품·교환·취소 still open. */
+    @Query("""
+            select distinct o.userId from ShopOrder o where o.userId in :userIds
+            and (o.closedAt is null
+                 or exists (select r.id from ShopReturn r where r.orderId = o.id and r.status in :open))""")
+    Set<Long> findMembersWithOpenOrders(Collection<Long> userIds, Collection<ReturnStatus> open);
 
     /**
      * Orders for the shop's administrators, newest first, by the list's filters ({@code null} or {@code false}: any);

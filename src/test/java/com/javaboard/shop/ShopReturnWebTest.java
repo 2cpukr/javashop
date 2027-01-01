@@ -1,6 +1,7 @@
 package com.javaboard.shop;
 
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.service.member.idle.IdleMemberKeeper;
 import com.javaboard.shop.domain.OrderStatus;
 import com.javaboard.shop.domain.ReturnStatus;
 import com.javaboard.shop.domain.ShopCarrier;
@@ -28,7 +29,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -50,6 +53,7 @@ class ShopReturnWebTest extends ShopWebTest {
     @Autowired private ShopRefundAccountRepository accounts;
     @Autowired private ShopRefundAccountExpiry expiry;
     @Autowired private ShopMemberDataCleaner cleaner;
+    @Autowired private IdleMemberKeeper idleKeeper;
     @Autowired private ShopSettings settings;
     @Autowired private TransactionTemplate transaction;
 
@@ -326,6 +330,31 @@ class ShopReturnWebTest extends ShopWebTest {
     }
 
     /** {@link #order} paid, the SSDs sent and delivered today. */
+    /** Members who stopped coming are purged by javaboard, and the refund account with them. */
+    @Test
+    void anIdleMemberStaysWhileAnOrderOrAReturnIsOpen() throws Exception {
+        var user = "shop-ret-idle";
+        var orderId = deliveredOrder(user, admin("shop-ret-admin-idle"));
+        var id = members().id(user);
+        assertThat(keptWhenIdle(id)).as("an order under way").containsExactly(id);
+
+        jdbcTemplate.update("UPDATE shop_orders SET status = 'DONE', closed_at = ? WHERE id = ?",
+                Timestamp.from(Instant.now()), orderId);
+        assertThat(keptWhenIdle(id)).as("a finished order").isEmpty();
+
+        var fields = returnFields("RETURN", item(orderId, ssd), "CHANGE_OF_MIND");
+        fields.put("accountNumber", "110-123-456789");
+        assertThat(post(user, "/shop/orders/" + orderId + "/returns", fields).statusCode()).isEqualTo(302);
+        assertThat(keptWhenIdle(id)).as("a return to handle").containsExactly(id);
+
+        jdbcTemplate.update("UPDATE shop_returns SET status = 'REFUNDED' WHERE order_id = ?", orderId);
+        assertThat(keptWhenIdle(id)).as("refunded").isEmpty();
+    }
+
+    private Set<Long> keptWhenIdle(Long id) {
+        return idleKeeper.kept(List.of(id, -1L), Instant.now());
+    }
+
     private Long deliveredOrder(String user, String admin) throws Exception {
         var orderId = order(user);
         advance(admin, orderId, "PAID");
